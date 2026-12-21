@@ -155,7 +155,7 @@ function AuthPage({ theme, setTheme, onAuth }) {
 
       <footer className="auth-footer">
         <span className="muted small">
-          Made by <strong>Sujal</strong> ·{' '}
+          Made by <strong>Sujal Kathait</strong> ·{' '}
           <a href={REPO_URL} target="_blank" rel="noreferrer" className="link-btn">GitHub</a>
         </span>
       </footer>
