@@ -8,6 +8,9 @@ export function createSqliteAdapter(path) {
   const db = new DatabaseSync(path)
   db.exec(`
     PRAGMA journal_mode = WAL;
+    PRAGMA synchronous = NORMAL;
+    PRAGMA temp_store = MEMORY;
+    PRAGMA cache_size = -16000;
     PRAGMA foreign_keys = ON;
     CREATE TABLE IF NOT EXISTS users (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -52,8 +55,10 @@ export function createSqliteAdapter(path) {
       used_at TEXT
     );
     CREATE INDEX IF NOT EXISTS idx_links_user ON links(user_id);
+    CREATE INDEX IF NOT EXISTS idx_links_user_created ON links(user_id, created_at DESC);
     CREATE INDEX IF NOT EXISTS idx_clicks_link_time ON clicks(link_id, created_at);
     CREATE INDEX IF NOT EXISTS idx_sessions_user ON sessions(user_id);
+    CREATE INDEX IF NOT EXISTS idx_sessions_expires ON sessions(expires_at);
   `)
   return {
     kind: 'sqlite',

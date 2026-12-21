@@ -7,10 +7,7 @@ export function createLinksService({ linkRepo, cache }) {
   return {
     listForUser: userId => linkRepo.listForUser(userId),
 
-    async findByCodeForUser(userId, code) {
-      const links = await linkRepo.listForUser(userId)
-      return links.find(l => l.code.toLowerCase() === String(code || '').toLowerCase()) || null
-    },
+    findByCodeForUser: (userId, code) => linkRepo.findByCodeForUser(userId, String(code || '')),
 
     async createLink(userId, { url, alias, title, label }) {
       const target = assertValidHttpUrl(url)

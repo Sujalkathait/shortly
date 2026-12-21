@@ -1,3 +1,4 @@
+import { gzipSync } from 'node:zlib'
 import { AppError, ValidationError } from '../shared/errors.js'
 
 export const MAX_BODY_BYTES = 64 * 1024
@@ -16,8 +17,21 @@ export function applySecurityHeaders(res, corsOrigin = '*') {
 }
 
 export const json = (res, status, data) => {
-  res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8' })
-  res.end(JSON.stringify(data))
+  const payload = JSON.stringify(data)
+  const headers = {
+    'Content-Type': 'application/json; charset=utf-8',
+    'Cache-Control': 'private, no-store',
+  }
+  const acceptEncoding = String(res.req?.headers?.['accept-encoding'] || '')
+  if (payload.length > 1024 && /\bgzip\b/i.test(acceptEncoding)) {
+    const compressed = gzipSync(payload)
+    headers['Content-Encoding'] = 'gzip'
+    headers['Vary'] = 'Accept-Encoding'
+    res.writeHead(status, headers)
+    return res.end(compressed)
+  }
+  res.writeHead(status, headers)
+  res.end(payload)
 }
 
 export const fail = (res, status, message) => json(res, status, { error: message })

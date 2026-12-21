@@ -42,8 +42,12 @@ const PG_SCHEMA = `
     used_at TIMESTAMPTZ
   );
   CREATE INDEX IF NOT EXISTS idx_shortly_links_user ON shortly_links(user_id);
+  CREATE INDEX IF NOT EXISTS idx_shortly_links_user_created ON shortly_links(user_id, created_at DESC);
+  CREATE INDEX IF NOT EXISTS idx_shortly_links_code_lower ON shortly_links(lower(code));
+  CREATE INDEX IF NOT EXISTS idx_shortly_users_email_lower ON shortly_users(lower(email));
   CREATE INDEX IF NOT EXISTS idx_shortly_clicks_link_time ON shortly_clicks(link_id, created_at);
   CREATE INDEX IF NOT EXISTS idx_shortly_sessions_user ON shortly_sessions(user_id);
+  CREATE INDEX IF NOT EXISTS idx_shortly_sessions_expires ON shortly_sessions(expires_at);
 `
 
 function toPostgres(sql, params) {

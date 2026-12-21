@@ -22,6 +22,15 @@ export function createLinkRepository(db, baseUrl = '') {
       return rows.map(r => linkRow(r, baseUrl))
     },
     findByCode: code => db.get(`SELECT id FROM links WHERE code = ?`, code),
+    async findByCodeForUser(userId, code) {
+      const row = await db.get(
+        `SELECT l.*, COUNT(c.id) AS clicks FROM links l
+         LEFT JOIN clicks c ON c.link_id = l.id
+         WHERE l.user_id = ? AND l.code = ? GROUP BY l.id`,
+        userId, code,
+      )
+      return row ? linkRow(row, baseUrl) : null
+    },
     findByIdForUser: (id, userId) =>
       db.get(`SELECT code FROM links WHERE id = ? AND user_id = ?`, id, userId),
     listCodesByUser: userId => db.all(`SELECT code FROM links WHERE user_id = ?`, userId),
