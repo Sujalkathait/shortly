@@ -5,7 +5,7 @@ import { assertValidEmail, assertValidName, assertValidPassword } from '../../sh
 import { publicUser } from '../account/user.repository.js'
 
 /** Application service handling authentication, sessions, and password resets. */
-export function createAuthService({ userRepo, authRepo, seedDemo, isProduction }) {
+export function createAuthService({ userRepo, authRepo, isProduction }) {
   async function issueSession(userId, userAgent) {
     const token = newToken()
     const { device } = parseUserAgent(userAgent)
@@ -39,12 +39,6 @@ export function createAuthService({ userRepo, authRepo, seedDemo, isProduction }
       if (!user || !verifyPassword(String(password || ''), user.password_hash)) {
         throw new UnauthorizedError('Email or password is incorrect.')
       }
-      const session = await issueSession(user.id, userAgent)
-      return { user: publicUser(user), ...session }
-    },
-
-    async demoLogin({ userAgent }) {
-      const user = await seedDemo()
       const session = await issueSession(user.id, userAgent)
       return { user: publicUser(user), ...session }
     },

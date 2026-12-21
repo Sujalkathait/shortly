@@ -1,30 +1,25 @@
 import { useEffect, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
-import { Check, Eye, EyeOff, Lock, Mail, Settings, Trash2, X, Download, KeyRound, MonitorSmartphone, TriangleAlert, UserRound } from 'lucide-react'
+import { ArrowLeft, Check, Eye, EyeOff, Lock, Mail, Settings, Trash2, X, Download, KeyRound, MonitorSmartphone, TriangleAlert, UserRound } from 'lucide-react'
 import { timeAgo, exportLinksCsv } from '../../lib/format.js'
 import { fadeUp } from '../../lib/ui.js'
 import { api } from '../../services/api.js'
 
-function SettingsPage({ setToast, theme, setTheme, links, user, setUser, backend, section, setSection, onDeleteAccount }) {
-  const [name, setName] = useState(user?.name || 'DemoUser')
-  const [email, setEmail] = useState(user?.email || 'demo@example.com')
+function SettingsPage({ setToast, theme, setTheme, links, user, setUser, section, setSection, onDeleteAccount, goBack }) {
+  const [name, setName] = useState(user?.name || '')
+  const [email, setEmail] = useState(user?.email || '')
   const [tracking, setTracking] = useState(user?.preferences?.tracking ?? true)
   const [preview, setPreview] = useState(user?.preferences?.preview ?? false)
-  const [sessions, setSessions] = useState([
-    { id: 1, device: 'Chrome · Windows', where: 'This device', when: 'Active now', current: true },
-    { id: 2, device: 'Safari · iPhone', where: 'Dehradun, India', when: '2 hours ago' },
-  ])
+  const [sessions, setSessions] = useState([])
   useEffect(() => {
-    if (!backend) return
     api.sessions().then(({ sessions: rows }) => setSessions(rows.map(r => ({
       id: r.id, device: r.device, current: r.current,
       where: r.current ? 'This device' : 'Signed in',
       when: r.current ? 'Active now' : timeAgo(r.last_seen_at),
     })))).catch(() => {})
-  }, [backend])
+  }, [])
   const saveProfile = async e => {
     e.preventDefault()
-    if (!backend) return setToast('Profile saved')
     try {
       const { user: updated } = await api.updateProfile(name, email)
       setUser(updated); setToast('Profile saved')
@@ -32,7 +27,6 @@ function SettingsPage({ setToast, theme, setTheme, links, user, setUser, backend
   }
   const savePref = async (key, value, setter) => {
     setter(value)
-    if (!backend) return
     try {
       const { preferences } = await api.preferences({ [key]: value })
       setUser(u => u ? { ...u, preferences } : u)
@@ -45,8 +39,11 @@ function SettingsPage({ setToast, theme, setTheme, links, user, setUser, backend
   return (
     <div className="settings-layout">
       <div>
+        <button type="button" className="back-btn" onClick={goBack} style={{ marginBottom: '.8rem' }}>
+          <ArrowLeft size={16} /> Back
+        </button>
         <h1 className="page-title">Settings</h1>
-        <p className="muted settings-sub">{user?.email || 'demo@example.com'}{backend ? '' : ' · demo mode'}</p>
+        <p className="muted settings-sub">{user?.email || ''}</p>
         <nav className="settings-nav" aria-label="Settings sections">
           {sections.map(([id, Icon, label]) => (
             <button key={id} className={`${section === id ? 'active' : ''} ${id === 'danger' ? 'danger-link' : ''}`}
@@ -75,14 +72,14 @@ function SettingsPage({ setToast, theme, setTheme, links, user, setUser, backend
                     {s.current
                       ? <span className="badge">Current</span>
                       : <button className="btn-ghost small-btn" onClick={async () => {
-                        try { if (backend) await api.revokeSession(s.id); setSessions(sessions.filter(x => x.id !== s.id)); setToast('Session signed out') }
+                        try { await api.revokeSession(s.id); setSessions(sessions.filter(x => x.id !== s.id)); setToast('Session signed out') }
                         catch (err) { setToast(err.message) }
                       }}>Sign out</button>}
                   </div>
                 ))}
                 {sessions.length > 1 && (
                   <button className="link-btn" onClick={async () => {
-                    try { if (backend) await api.revokeOtherSessions(); setSessions(sessions.filter(s => s.current)); setToast('Signed out of all other devices') }
+                    try { await api.revokeOtherSessions(); setSessions(sessions.filter(s => s.current)); setToast('Signed out of all other devices') }
                     catch (err) { setToast(err.message) }
                   }}>
                     Sign out of all other devices
@@ -92,7 +89,7 @@ function SettingsPage({ setToast, theme, setTheme, links, user, setUser, backend
             </section>
           )}
 
-          {section === 'password' && <ChangePassword setToast={setToast} backend={backend} />}
+          {section === 'password' && <ChangePassword setToast={setToast} />}
 
           {section === 'preferences' && (
             <section className="card settings">
@@ -145,7 +142,7 @@ function PasswordField({ label, value, onChange, autoComplete, hint }) {
   )
 }
 
-function ChangePassword({ setToast, backend }) {
+function ChangePassword({ setToast }) {
   const [current, setCurrent] = useState('')
   const [next, setNext] = useState('')
   const [confirm, setConfirm] = useState('')
@@ -160,12 +157,10 @@ function ChangePassword({ setToast, backend }) {
     if (next.length < 8) return setError('New password must be at least 8 characters.')
     if (next === current) return setError('New password must be different from your current password.')
     if (next !== confirm) return setError('New password and confirmation do not match.')
-    if (backend) {
-      try { await api.changePassword(current, next) }
-      catch (err) { return setError(err.message) }
-    }
+    try { await api.changePassword(current, next) }
+    catch (err) { return setError(err.message) }
     setError(''); setCurrent(''); setNext(''); setConfirm(''); setDone(true)
-    setToast(backend ? 'Password changed. Other devices have been signed out.' : 'Password changed.')
+    setToast('Password changed. Other devices have been signed out.')
   }
   return (
     <section className="card settings">

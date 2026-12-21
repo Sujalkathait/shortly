@@ -3,25 +3,21 @@ import { motion } from 'motion/react'
 import { BarChart3, CalendarDays, ChevronDown, Copy, Link2, Lock, MousePointerClick, Plus, TrendingUp, Zap } from 'lucide-react'
 import { TrendChart } from '../../components/TrendChart.jsx'
 import { useAnalytics } from '../../hooks/useAnalytics.js'
-import { trendData } from '../../lib/demo-data.js'
 import { timeAgo } from '../../lib/format.js'
 
-function DashboardPage({ links, backend, go, copy, shortUrl }) {
+function DashboardPage({ links, go, copy, shortUrl }) {
   const [range, setRange] = useState('7D')
-  const { data: analytics, error: analyticsError, loading } = useAnalytics(backend, range, links)
+  const { data: analytics, error: analyticsError, loading } = useAnalytics(range, links)
   const totalClicks = links.reduce((s, l) => s + l.clicks, 0)
   const most = [...links].sort((a, b) => b.clicks - a.clicks)[0]
-  const rangeClicks = analytics ? analytics.trend.reduce((s, d) => s + d.clicks, 0)
-    : backend ? 0 : trendData[range].reduce((a, b) => a + b, 0)
+  const rangeClicks = analytics ? analytics.trend.reduce((s, d) => s + d.clicks, 0) : 0
   const stats = [
-    { icon: Link2, label: 'Total URLs', value: links.length, sub: links.length ? 'All time' : 'Create your first link', cls: '' },
-    { icon: MousePointerClick, label: 'Total Clicks', value: totalClicks, sub: 'All time', cls: '' },
-    { icon: TrendingUp, label: 'Most Clicked', value: most?.title || '—', sub: `${most?.clicks || 0} clicks`, cls: '' },
-    { icon: Zap, label: `Clicks · ${range}`, value: backend && !analytics ? '—' : rangeClicks, sub: `Last ${parseInt(range)} days`, cls: '', spark: analytics?.trend.map(d => d.clicks) || (backend ? null : trendData[range]) },
+    { icon: Link2, label: 'Total URLs', value: links.length, sub: links.length ? 'All time' : 'Create your first link' },
+    { icon: MousePointerClick, label: 'Total Clicks', value: totalClicks, sub: 'All time' },
+    { icon: TrendingUp, label: 'Most Clicked', value: most?.title || '—', sub: `${most?.clicks || 0} clicks` },
+    { icon: Zap, label: `Clicks · ${range}`, value: !analytics ? '—' : rangeClicks, sub: `Last ${parseInt(range)} days`, spark: analytics?.trend.map(d => d.clicks) || null },
   ]
-  const recent = analytics?.recentClicks?.length
-    ? analytics.recentClicks.slice(0, 3).map(c => [`${c.browser} · ${c.os}`, timeAgo(c.created_at), 'var(--accent)', '●'])
-    : backend ? [] : [['Chrome · Windows', '2 min ago', 'var(--muted)', '●'], ['Safari · iOS', '5 min ago', 'var(--muted)', '◎'], ['Firefox · Windows', '8 min ago', 'var(--muted)', '◉']]
+  const recent = analytics?.recentClicks?.slice(0, 3).map(c => [`${c.browser} · ${c.os}`, timeAgo(c.created_at), 'var(--accent)', '●']) || []
   return (
     <>
       <div className="page-head">
@@ -43,7 +39,7 @@ function DashboardPage({ links, backend, go, copy, shortUrl }) {
               {s.spark && (
                 <svg className="spark" viewBox="0 0 120 28" aria-hidden="true">
                   <polyline fill="none" stroke="var(--accent)" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round"
-                    points={s.spark.map((v, i) => `${(i * 120) / (s.spark.length - 1)},${26 - (v / Math.max(...s.spark, 1)) * 22}`).join(' ')} />
+                    points={s.spark.map((v, i) => `${(i * 120) / Math.max(1, s.spark.length - 1)},${26 - (v / Math.max(...s.spark, 1)) * 22}`).join(' ')} />
                 </svg>
               )}
             </div>
@@ -91,9 +87,9 @@ function DashboardPage({ links, backend, go, copy, shortUrl }) {
         <section className="card">
           <div className="card-head"><h2>Quick Actions</h2></div>
           <div className="quick">
-            <button className="btn-primary" disabled={!most} onClick={() => most && copy(shortUrl(most))}><Copy size={16} /> Copy Link</button>
+            <button className="btn-primary" onClick={() => go('create')}><Plus size={16} /> Create New Link</button>
+            <button className="btn-ghost" disabled={!most} onClick={() => most && copy(shortUrl(most))}><Copy size={16} /> Copy Top Link</button>
             <button className="btn-ghost" onClick={() => go('manage')}><Link2 size={16} /> Manage Links</button>
-            <button className="btn-ghost" onClick={() => go('create')}><Plus size={16} /> Create New Link</button>
           </div>
         </section>
 

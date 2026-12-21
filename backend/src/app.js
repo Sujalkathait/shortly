@@ -10,7 +10,6 @@ import { createAccountRoutes } from './modules/account/account.routes.js'
 import { createAuthRepository } from './modules/auth/auth.repository.js'
 import { createAuthService } from './modules/auth/auth.service.js'
 import { createAuthRoutes } from './modules/auth/auth.routes.js'
-import { seedDemoUser } from './modules/auth/demoSeed.js'
 import { createLinkRepository } from './modules/links/link.repository.js'
 import { createLinksService } from './modules/links/links.service.js'
 import { createLinksRoutes } from './modules/links/links.routes.js'
@@ -37,7 +36,6 @@ export function createApp({ dbPath, cache: customCache } = {}) {
   const authService = createAuthService({
     userRepo,
     authRepo,
-    seedDemo: () => seedDemoUser({ userRepo, linkRepo, clickRepo }),
     isProduction: config.isProduction,
   })
   const accountService = createAccountService({ userRepo, authRepo, linkRepo, cache })

@@ -557,6 +557,10 @@ input:focus,select:focus,textarea:focus{outline-color:var(--accent)}
 .created-row input{flex:1;min-width:0;background:var(--input-bg);border:1px solid var(--border-soft);
   border-radius:9px;padding:.7rem .85rem;color:var(--text);font-family:ui-monospace,Menlo,Consolas,monospace}
 .created-row a{text-decoration:none}
+.auth-card-nav{display:flex;align-items:center;justify-content:space-between;margin-bottom:1.1rem}
+.back-btn{display:inline-flex;align-items:center;gap:.4rem;color:var(--muted);font-size:.9rem;font-weight:550;padding:.3rem .4rem;margin-left:-.4rem;border-radius:7px;transition:color .14s,background .14s}
+.back-btn:hover{color:var(--text);background:var(--surface-hover)}
+.auth-footer{max-width:1180px;margin:3rem auto 0;padding-top:1.25rem;border-top:1px solid var(--border-soft);text-align:center}
 
 /* Shared spacing and interaction styles */
 :root {

@@ -53,7 +53,6 @@ async function request(path, { method = 'GET', body } = {}) {
 export const api = {
   signup: (name, email, password) => request('/api/auth/signup', { method: 'POST', body: { name, email, password } }),
   login: (email, password) => request('/api/auth/login', { method: 'POST', body: { email, password } }),
-  demo: () => request('/api/auth/demo', { method: 'POST' }),
   logout: () => request('/api/auth/logout', { method: 'POST' }),
   forgot: email => request('/api/auth/forgot', { method: 'POST', body: { email } }),
   me: () => request('/api/me'),

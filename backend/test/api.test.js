@@ -23,26 +23,24 @@ const call = async (path, { method = 'GET', token, body } = {}) => {
   return { status: res.status, data, headers: res.headers }
 }
 
-test('health + demo login seeds 5 links / 23 clicks', async () => {
+test('root and health endpoints respond OK, demo endpoint removed', async () => {
+  assert.equal((await call('/')).status, 200)
   assert.equal((await call('/api/health')).data.ok, true)
   const demo = await call('/api/auth/demo', { method: 'POST' })
-  assert.equal(demo.status, 200)
-  const links = await call('/api/links', { token: demo.data.token })
-  assert.equal(links.data.links.length, 5)
-  assert.equal(links.data.links.reduce((s, l) => s + l.clicks, 0), 23)
-  const analytics = await call('/api/analytics?days=7', { token: demo.data.token })
-  assert.equal(analytics.data.totalClicks, 23)
-  assert.equal(analytics.data.mostClicked.title, 'Google')
-  assert.equal(analytics.data.trend.length, 7)
+  assert.equal(demo.status, 401)
 })
 
-test('signup, create link with alias, duplicate alias rejected, redirect counts click', async () => {
+test('signup starts empty, create link with alias, duplicate alias rejected, redirect counts click', async () => {
   const signup = await call('/api/auth/signup', {
     method: 'POST',
     body: { name: 'Test User', email: 'test@example.com', password: 'password123' },
   })
   assert.equal(signup.status, 201)
   const token = signup.data.token
+
+  const initialLinks = await call('/api/links', { token })
+  assert.equal(initialLinks.data.links.length, 0)
+
   const created = await call('/api/links', {
     method: 'POST',
     token,
@@ -50,12 +48,14 @@ test('signup, create link with alias, duplicate alias rejected, redirect counts 
   })
   assert.equal(created.status, 201)
   assert.equal(created.data.link.code, 'my-link')
+
   const dup = await call('/api/links', {
     method: 'POST',
     token,
     body: { url: 'https://example.org', alias: 'my-link' },
   })
   assert.equal(dup.status, 409)
+
   const bad = await call('/api/links', { method: 'POST', token, body: { url: 'javascript:alert(1)' } })
   assert.equal(bad.status, 400)
 
@@ -65,8 +65,13 @@ test('signup, create link with alias, duplicate alias rejected, redirect counts 
   })
   assert.equal(redirect.status, 302)
   assert.equal(redirect.headers.get('location'), 'https://example.com/some/long/page')
+
   const links = await call('/api/links', { token })
   assert.equal(links.data.links[0].clicks, 1)
+
+  const analytics = await call('/api/analytics?days=7', { token })
+  assert.equal(analytics.data.totalClicks, 1)
+  assert.equal(analytics.data.trend.length, 7)
 
   const missing = await fetch(`${base}/nope-not-real`, { redirect: 'manual' })
   assert.equal(missing.status, 404)

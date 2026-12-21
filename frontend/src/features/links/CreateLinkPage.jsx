@@ -1,10 +1,10 @@
 import { useState } from 'react'
 import { motion } from 'motion/react'
-import { Check, Copy, ExternalLink, Link2 } from 'lucide-react'
+import { ArrowLeft, Check, Copy, ExternalLink, Link2 } from 'lucide-react'
 import { normalizeLink } from '../../lib/format.js'
 import { api } from '../../services/api.js'
 
-function CreateLinkPage({ links, setLinks, backend, copy, shortUrl, go }) {
+function CreateLinkPage({ links, setLinks, copy, shortUrl, go, goBack }) {
   const [url, setUrl] = useState('')
   const [alias, setAlias] = useState('')
   const [label, setLabel] = useState('')
@@ -18,23 +18,11 @@ function CreateLinkPage({ links, setLinks, backend, copy, shortUrl, go }) {
     try { parsed = new URL(url.startsWith('http') ? url : `https://${url}`) } catch { return setError('Enter a valid URL, e.g. https://example.com') }
     if (!parsed.hostname.includes('.')) return setError('Enter a valid URL, e.g. https://example.com')
     if (alias && !/^[a-zA-Z0-9-_]{3,24}$/.test(alias)) return setError('Custom alias: 3–24 letters, numbers, - or _.')
-    if (!backend && alias && links.some(l => l.code.toLowerCase() === alias.toLowerCase())) return setError(`Alias “${alias}” is already taken. Try another.`)
     setError('')
     setBusy(true)
     try {
-      let link
-      if (backend) {
-        const data = await api.createLink({ url: parsed.href, alias: alias || undefined, label: label || undefined })
-        link = normalizeLink(data.link)
-      } else {
-        await new Promise(r => setTimeout(r, 350))
-        const code = alias || Array.from({ length: 7 }, () => 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'[Math.floor(Math.random() * 62)]).join('')
-        const host = parsed.hostname.replace(/^www\./, '')
-        link = {
-          id: Date.now(), title: host.split('.')[0].replace(/^\w/, c => c.toUpperCase()), url: parsed.href,
-          code, clicks: 0, created: 'Just now', label: label || 'General', favicon: host[0].toUpperCase(), color: '#94a3b8',
-        }
-      }
+      const data = await api.createLink({ url: parsed.href, alias: alias || undefined, label: label || undefined })
+      const link = normalizeLink(data.link)
       setLinks([link, ...links])
       setUrl('')
       setAlias('')
@@ -46,6 +34,9 @@ function CreateLinkPage({ links, setLinks, backend, copy, shortUrl, go }) {
 
   return (
     <section className="card create-card create-single">
+      <button type="button" className="back-btn" onClick={goBack} style={{ marginBottom: '.9rem' }}>
+        <ArrowLeft size={16} /> Back
+      </button>
       <h1 className="page-title">Create Short URL</h1>
       <p className="muted">Paste any long URL to get a clean short link.</p>
       <form onSubmit={submit} noValidate>

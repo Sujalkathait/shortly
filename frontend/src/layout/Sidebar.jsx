@@ -22,6 +22,9 @@ function Sidebar({ page, setPage, open, onLogout }) {
       </nav>
       <div className="sidebar-foot">
         <button className="nav-item logout" onClick={onLogout}><span className="nav-label"><LogOut size={18} /> Logout</span></button>
+        <p className="sidebar-meta">
+          Made by Sujal · <a href="https://github.com/Sujalkathait/shortly" target="_blank" rel="noreferrer" className="link-btn">GitHub</a>
+        </p>
       </div>
     </aside>
   )

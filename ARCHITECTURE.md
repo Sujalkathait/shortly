@@ -37,7 +37,7 @@ Request -> Router -> Route Handler -> Service -> Repository -> DB / Cache
 | **Shared Helpers** | `shared/` | Pure helpers (`crypto`, `errors`, `userAgent`, `validate`) | Depend on DB or HTTP |
 
 **Backend modules:**
-- `auth/` — signup, login, demo login, sessions, password reset
+- `auth/` — signup, login, sessions, password reset
 - `account/` — profile, change password, preferences, active devices, delete account
 - `links/` — create/list/delete/export links + `GET /:code` redirect
 - `analytics/` — click recording, trend charts, browser/OS/referrer stats
@@ -81,7 +81,7 @@ Request -> Router -> Route Handler -> Service -> Repository -> DB / Cache
 | **Repository** | `modules/*/*.repository.js` | Keeps all SQL in one place, away from business rules. |
 | **Facade** | `frontend/src/services/api.js` | UI calls `api.createLink(...)` instead of repeating `fetch` headers everywhere. |
 | **Cache-Aside** | `modules/links/redirect.routes.js` | Check Redis → miss → read DB → save to Redis (300s) → delete key when link is deleted. |
-| **Fail-Open** | `cache/upstashCache.js` & `frontend/src/services/api.js` | If Redis fails, app keeps working from DB; if backend is offline, UI offers demo fallback. |
+| **Fail-Open** | `cache/upstashCache.js` | If Redis fails, redirects keep working from the DB. |
 
 ---
 

@@ -3,7 +3,7 @@ import { AnimatePresence, motion } from 'motion/react'
 import { ChevronDown, Copy, Link2, MoreHorizontal, Plus, Search, Trash2, ExternalLink } from 'lucide-react'
 import { api } from '../../services/api.js'
 
-function ManageLinksPage({ links, setLinks, backend, query, setQuery, copy, shortUrl, setToast, go }) {
+function ManageLinksPage({ links, setLinks, query, setQuery, copy, shortUrl, setToast, go }) {
   const [sort, setSort] = useState('newest')
   const [menuId, setMenuId] = useState(null)
   const effectiveQ = query.trim().toLowerCase()
@@ -61,7 +61,7 @@ function ManageLinksPage({ links, setLinks, backend, query, setQuery, copy, shor
                           <button onClick={() => { copy(shortUrl(l)); setMenuId(null) }}><Copy size={15} /> Copy link</button>
                           <a href={l.url} target="_blank" rel="noreferrer"><ExternalLink size={15} /> Open original</a>
                           <button className="danger" onClick={async () => {
-                            try { if (backend) await api.deleteLink(l.id); setLinks(links.filter(x => x.id !== l.id)); setToast(`${l.title} link deleted`) }
+                            try { await api.deleteLink(l.id); setLinks(links.filter(x => x.id !== l.id)); setToast(`${l.title} link deleted`) }
                             catch (err) { setToast(err.message) }
                             setMenuId(null)
                           }}>

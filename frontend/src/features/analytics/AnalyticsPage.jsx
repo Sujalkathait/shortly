@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { motion } from 'motion/react'
-import { BarChart3, Link2, MousePointerClick, Share2, Sun, TrendingUp, Zap, MonitorSmartphone, Globe, Clock3, ArrowUpRight, ArrowDownRight } from 'lucide-react'
+import { BarChart3, Link2, MousePointerClick, Share2, TrendingUp, Zap, MonitorSmartphone, Globe, Clock3, ArrowUpRight, ArrowDownRight } from 'lucide-react'
 import { TrendChart } from '../../components/TrendChart.jsx'
 import { useAnalytics } from '../../hooks/useAnalytics.js'
 import { timeAgo } from '../../lib/format.js'
@@ -22,12 +22,13 @@ function BreakdownCard({ title, icon: Icon, rows, empty }) {
   )
 }
 
-function AnalyticsPage({ links, backend }) {
+function AnalyticsPage({ links }) {
   const [range, setRange] = useState('7D')
-  const { data: analytics, error, loading } = useAnalytics(backend, range, links)
+  const { data: a, error, loading } = useAnalytics(range, links)
   const total = links.reduce((s, l) => s + l.clicks, 0)
   const days = parseInt(range)
-  if (backend && (loading || error || !analytics)) return (
+
+  if (loading || error || !a) return (
     <section className="card page-loading">
       <h1>Analytics</h1>
       {error ? <p className="error" role="alert">Could not load analytics. {error}</p>
@@ -35,23 +36,7 @@ function AnalyticsPage({ links, backend }) {
       {error && <button className="btn-ghost" onClick={() => window.location.reload()}>Try again</button>}
     </section>
   )
-  // Demo fallback stays consistent with the seed total (23 clicks).
-  const demoTrend = { '7D': [1, 1, 3, 4, 4, 6, 4], '14D': [0, 1, 0, 2, 1, 2, 1, 1, 3, 2, 2, 3, 3, 2], '30D': [0,0,1,0,1,0,1,0,0,1,1,0,1,1,0,1,1,2,1,1,0,1,2,1,1,2,1,1,2,1] }[range]
-  const a = analytics || {
-    clicksInRange: demoTrend.reduce((x, y) => x + y, 0),
-    growthPercent: 18, avgPerDay: Math.round((demoTrend.reduce((x, y) => x + y, 0) / days) * 10) / 10,
-    bestDay: { date: null, clicks: Math.max(...demoTrend) },
-    browserOnly: [{ name: 'Chrome', clicks: 11, percent: 48 }, { name: 'Safari', clicks: 6, percent: 26 }, { name: 'Firefox', clicks: 4, percent: 17 }, { name: 'Edge', clicks: 2, percent: 9 }],
-    operatingSystems: [{ name: 'Windows', clicks: 13, percent: 57 }, { name: 'iOS', clicks: 6, percent: 26 }, { name: 'Android', clicks: 4, percent: 17 }],
-    referrers: [{ name: 'Direct', clicks: 10, percent: 43 }, { name: 'google.com', clicks: 6, percent: 26 }, { name: 'youtube.com', clicks: 4, percent: 17 }, { name: 'github.com', clicks: 3, percent: 13 }],
-    hourly: Array.from({ length: 24 }, (_, h) => ({ hour: h, clicks: [0,0,0,0,0,0,1,1,2,2,1,1,2,1,1,2,1,1,2,1,1,1,0,0][h] })),
-    weekday: [3, 2, 3, 4, 4, 5, 2].map((clicks, day) => ({ day, clicks })),
-    recentClicks: [
-      { browser: 'Chrome', os: 'Windows', referrer: 'Direct', title: 'Google', code: 'a1B2cD7', created_at: null, ago: 'Just now' },
-      { browser: 'Safari', os: 'iOS', referrer: 'google.com', title: 'YouTube', code: 'x9Y8zL2', created_at: null, ago: '2h ago' },
-      { browser: 'Firefox', os: 'Windows', referrer: 'github.com', title: 'GitHub', code: 'mN7pQ4', created_at: null, ago: '4h ago' },
-    ],
-  }
+
   const topLinks = [...links].sort((x, y) => y.clicks - x.clicks).slice(0, 5)
   const most = topLinks[0]
   const growthUp = a.growthPercent >= 0
@@ -60,14 +45,14 @@ function AnalyticsPage({ links, backend }) {
   const kpis = [
     { icon: MousePointerClick, label: `Clicks · ${range}`, value: a.clicksInRange,
       sub: <span className={growthUp ? 'growth up' : 'growth down'}>{growthUp ? <ArrowUpRight size={14} /> : <ArrowDownRight size={14} />}{Math.abs(a.growthPercent)}% vs previous {days} days</span> },
-    { icon: TrendingUp, label: 'Avg clicks / day', value: a.avgPerDay, sub: `Best day: ${a.bestDay.clicks} clicks` },
+    { icon: TrendingUp, label: 'Avg clicks / day', value: a.avgPerDay, sub: `Best day: ${a.bestDay?.clicks || 0} clicks` },
     { icon: Link2, label: 'Total clicks', value: total, sub: `Across ${links.length} links` },
     { icon: Zap, label: 'Top link', value: most?.title || '—', sub: most ? `${most.clicks} clicks · ${total ? Math.round((most.clicks / total) * 100) : 0}% of all clicks` : 'No links yet' },
   ]
   return (
     <>
       <div className="page-head">
-        <div><h1>Analytics</h1><p className="muted">{total} total clicks across {links.length} links{backend ? '' : ' · demo data'}</p></div>
+        <div><h1>Analytics</h1><p className="muted">{total} total clicks across {links.length} links</p></div>
         <div className="seg" role="group" aria-label="Analytics range">
           {['7D', '14D', '30D'].map(r => <button key={r} className={range === r ? 'active' : ''} aria-pressed={range === r} onClick={() => setRange(r)}>{r}</button>)}
         </div>
@@ -89,7 +74,7 @@ function AnalyticsPage({ links, backend }) {
         <section className="card chart-card">
           <div className="card-head"><h2><TrendingUp size={17} /> Click Trend</h2>
             <span className="muted small">{a.clicksInRange} clicks in {days} days</span></div>
-          <TrendChart range={range} data={analytics?.trend.map(d => d.clicks) || demoTrend} dates={analytics?.trend.map(d => d.date)} />
+          <TrendChart range={range} data={a.trend.map(d => d.clicks)} dates={a.trend.map(d => d.date)} />
         </section>
         <section className="card">
           <div className="card-head"><h2><Clock3 size={17} /> Activity by Hour</h2>
@@ -97,7 +82,7 @@ function AnalyticsPage({ links, backend }) {
           <div className="hour-bars" role="img" aria-label={`Clicks by hour, peak at ${hourLabel(peakHour.hour)}`}>
             {a.hourly.map(h => (
               <span key={h.hour} className="hour-col" title={`${hourLabel(h.hour)}: ${h.clicks} clicks`}>
-                <motion.span className={`hour-bar ${h.hour === peakHour.hour ? 'peak' : ''}`}
+                <motion.span className={`hour-bar ${h.hour === peakHour.hour && peakHour.clicks > 0 ? 'peak' : ''}`}
                   initial={{ height: 2 }} animate={{ height: `${Math.max(6, (h.clicks / Math.max(peakHour.clicks, 1)) * 100)}%` }}
                   transition={{ duration: .6, delay: h.hour * .015 }} />
               </span>
@@ -143,11 +128,11 @@ function AnalyticsPage({ links, backend }) {
           {a.recentClicks.length ? (
             <ul className="recent rich">
               {a.recentClicks.slice(0, 6).map((c, i) => (
-                <li key={i}>
+                <li key={`${c.code}-${c.created_at}-${i}`}>
                   <span className="browser-dot">●</span>
                   <span className="recent-main"><strong>{c.title}</strong>
                     <small className="muted">{c.browser} · {c.os} · {c.referrer || 'Direct'}</small></span>
-                  <span className="muted small">{c.ago || timeAgo(c.created_at)}</span>
+                  <span className="muted small">{timeAgo(c.created_at)}</span>
                 </li>
               ))}
             </ul>

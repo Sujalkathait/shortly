@@ -21,11 +21,6 @@ export function createAuthRoutes({ authService, rateLimited }) {
       json(res, 200, result)
       return true
     }
-    if (path === '/api/auth/demo' && req.method === 'POST') {
-      const result = await authService.demoLogin({ userAgent })
-      json(res, 200, result)
-      return true
-    }
     if (path === '/api/auth/forgot' && req.method === 'POST') {
       const body = await readBody(req)
       const result = await authService.forgotPassword(body.email)

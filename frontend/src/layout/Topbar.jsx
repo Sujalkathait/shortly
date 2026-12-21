@@ -26,14 +26,14 @@ function Topbar({ search, setSearch, theme, setTheme, onMenu, go, setSettingsSec
         <button className="icon-btn" aria-label="Toggle theme" onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}>{theme === 'dark' ? <Sun size={17} /> : <Moon size={17} />}</button>
         <div className="user-menu-wrap">
           <button className="user-chip" aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu(!menu)}>
-            <span className="avatar">{(user?.name || 'D')[0].toUpperCase()}</span><span className="user-name">{user?.name || 'DemoUser'}</span><ChevronDown size={14} />
+            <span className="avatar">{(user?.name || 'U')[0].toUpperCase()}</span><span className="user-name">{user?.name || 'Account'}</span><ChevronDown size={14} />
           </button>
           <AnimatePresence>
             {menu && (
               <>
                 <button className="menu-scrim" aria-label="Close account menu" onClick={() => setMenu(false)} />
                 <motion.div className="menu user-menu" role="menu" initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -4 }} transition={{ duration: .16 }}>
-                  <div className="user-menu-head"><strong>{user?.name || 'DemoUser'}</strong><small className="muted">{user?.email || 'demo@example.com'}</small></div>
+                  <div className="user-menu-head"><strong>{user?.name || 'Account'}</strong><small className="muted">{user?.email || ''}</small></div>
                   <button role="menuitem" onClick={() => openSettings('profile')}><UserRound size={15} /> Profile &amp; settings</button>
                   <button role="menuitem" onClick={() => openSettings('password')}><KeyRound size={15} /> Change password</button>
                   <button role="menuitem" onClick={() => { exportLinksCsv(links); setMenu(false) }}><Download size={15} /> Export my links (CSV)</button>
