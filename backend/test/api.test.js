@@ -1,5 +1,6 @@
 import { test, before, after } from 'node:test'
 import assert from 'node:assert/strict'
+import http from 'node:http'
 import { createApp } from '../src/server.js'
 
 let server, base
@@ -135,4 +136,57 @@ test('login rejects wrong password; change password + sessions + delete account'
 test('unauthenticated requests are rejected', async () => {
   assert.equal((await call('/api/links')).status, 401)
   assert.equal((await call('/api/analytics')).status, 401)
+})
+
+test('security guards block SSRF, traversal, deep GraphQL, CSV injection, and set headers', async () => {
+  const health = await call('/api/health')
+  assert.equal(health.headers.get('x-content-type-options'), 'nosniff')
+  assert.equal(health.headers.get('x-frame-options'), 'DENY')
+  assert.equal(health.headers.get('referrer-policy'), 'no-referrer')
+
+  // Directory traversal blocked over raw HTTP (bypasses fetch URL normalization)
+  const traversalStatus = await new Promise((resolve, reject) => {
+    const req = http.get({ hostname: '127.0.0.1', port: server.address().port, path: '/%2e%2e/etc/passwd' }, res => {
+      res.resume()
+      resolve(res.statusCode)
+    })
+    req.on('error', reject)
+  })
+  assert.equal(traversalStatus, 400)
+
+  const signup = await call('/api/auth/signup', {
+    method: 'POST',
+    body: { name: 'Sec User', email: 'sec@example.com', password: 'password123' },
+  })
+  const token = signup.data.token
+
+  // SSRF / private / credential URLs blocked
+  for (const url of [
+    'http://127.0.0.1/secret',
+    'http://169.254.169.254/latest/meta-data',
+    'http://10.0.0.5/internal',
+    'http://localhost:4000/api/health',
+    'https://user:pass@example.com',
+  ]) {
+    const res = await call('/api/links', { method: 'POST', token, body: { url } })
+    assert.equal(res.status, 400, `Expected SSRF block for ${url}`)
+  }
+
+  // GraphQL deep nesting blocked
+  const deepGql = await call('/graphql', {
+    method: 'POST',
+    token,
+    body: { query: '{ a { b { c { d { e { f } } } } } }' },
+  })
+  assert.equal(deepGql.status, 400)
+
+  // CSV formula injection neutralized
+  await call('/api/links', {
+    method: 'POST',
+    token,
+    body: { url: 'https://example.com', title: '=cmd|calc', label: '+danger' },
+  })
+  const csv = await call('/api/export.csv', { token })
+  assert.match(String(csv.data), /"'=cmd\|calc"/)
+  assert.match(String(csv.data), /"'\+danger"/)
 })

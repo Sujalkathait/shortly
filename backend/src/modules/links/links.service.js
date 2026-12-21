@@ -1,6 +1,6 @@
 import { ConflictError, NotFoundError } from '../../shared/errors.js'
 import { randomCode } from '../../shared/crypto.js'
-import { assertValidAlias, assertValidHttpUrl, titleFromUrl } from '../../shared/validate.js'
+import { assertValidAlias, assertValidHttpUrl, safeCsvCell, titleFromUrl } from '../../shared/validate.js'
 
 /** Application service for shortening, listing, deleting, and exporting links. */
 export function createLinksService({ linkRepo, cache }) {
@@ -47,7 +47,7 @@ export function createLinksService({ linkRepo, cache }) {
         ['Title', 'Short code', 'Original URL', 'Clicks', 'Created', 'Label'],
         ...links.map(l => [l.title, l.code, l.url, l.clicks, l.createdAt, l.label]),
       ]
-      return rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n')
+      return rows.map(r => r.map(safeCsvCell).join(',')).join('\n')
     },
   }
 }

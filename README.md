@@ -1,9 +1,8 @@
 # Shortly
 
-A full-stack URL shortener with click analytics, built by **Sujal**.
+A full-stack URL shortener with click analytics, built by **Sujal kathait**.
 
 - **GitHub:** https://github.com/Sujalkathait/shortly
-- **Backend API (Render):** https://shortly-05ri.onrender.com
 
 The project is split into two separate apps in one repo:
 - **`frontend/`** — Next.js (App Router) dashboard (`localhost:3000`)

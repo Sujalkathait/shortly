@@ -1,9 +1,22 @@
 import { AppError, ValidationError } from '../shared/errors.js'
 
-const MAX_BODY_BYTES = 64 * 1024
+export const MAX_BODY_BYTES = 64 * 1024
+
+export function applySecurityHeaders(res, corsOrigin = '*') {
+  res.setHeader('Access-Control-Allow-Origin', corsOrigin)
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization')
+  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PATCH, DELETE, OPTIONS')
+  res.setHeader('X-Content-Type-Options', 'nosniff')
+  res.setHeader('X-Frame-Options', 'DENY')
+  res.setHeader('Referrer-Policy', 'no-referrer')
+  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()')
+  if (process.env.NODE_ENV === 'production') {
+    res.setHeader('Strict-Transport-Security', 'max-age=63072000; includeSubDomains; preload')
+  }
+}
 
 export const json = (res, status, data) => {
-  res.writeHead(status, { 'Content-Type': 'application/json' })
+  res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8' })
   res.end(JSON.stringify(data))
 }
 
@@ -16,6 +29,10 @@ export function handleRouteError(res, err) {
 }
 
 export function readBody(req) {
+  const contentLength = Number(req.headers['content-length'] || 0)
+  if (contentLength > MAX_BODY_BYTES) {
+    return Promise.reject(new ValidationError('Request body too large'))
+  }
   return new Promise((resolve, reject) => {
     const chunks = []
     let bytes = 0
@@ -36,13 +53,25 @@ export function readBody(req) {
   })
 }
 
-export function createRateLimiter(limit = 30, windowMs = 15 * 60_000) {
+export function createRateLimiter(limit = 30, windowMs = 15 * 60_000, maxEntries = 10_000) {
   const hits = new Map()
   return req => {
     const ip = req.headers['x-forwarded-for']?.split(',')[0]?.trim() || req.socket.remoteAddress || 'local'
     const now = Date.now()
+    // Periodically prune expired entries so spoofed IPs cannot exhaust memory.
+    if (hits.size > maxEntries) {
+      for (const [key, timestamps] of hits) {
+        const fresh = timestamps.filter(t => now - t < windowMs)
+        if (!fresh.length) hits.delete(key)
+        else hits.set(key, fresh)
+      }
+      if (hits.size > maxEntries) hits.clear()
+    }
     const list = (hits.get(ip) || []).filter(t => now - t < windowMs)
-    if (list.length >= limit) { hits.set(ip, list); return true }
+    if (list.length >= limit) {
+      hits.set(ip, list)
+      return true
+    }
     list.push(now)
     hits.set(ip, list)
     return false

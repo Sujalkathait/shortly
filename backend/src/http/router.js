@@ -1,8 +1,8 @@
 import { RESERVED_CODES } from '../shared/validate.js'
-import { UnauthorizedError } from '../shared/errors.js'
-import { fail, handleRouteError, json } from './helpers.js'
+import { TooManyRequestsError, UnauthorizedError, ValidationError } from '../shared/errors.js'
+import { applySecurityHeaders, createRateLimiter, fail, handleRouteError, json } from './helpers.js'
 
-/** HTTP request pipeline: security headers -> CORS -> GraphQL / REST / Redirect -> 404. */
+/** HTTP request pipeline: security headers -> CORS -> traversal guard -> rate limit -> routes. */
 export function createRouter({
   db,
   cache,
@@ -13,22 +13,30 @@ export function createRouter({
   protectedRoutes,
   redirectRoutes,
   graphqlHandler,
+  globalRateLimited = createRateLimiter(180, 60_000),
 }) {
   return async function handler(req, res) {
-    res.setHeader('Access-Control-Allow-Origin', corsOrigin)
-    res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization')
-    res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PATCH, DELETE, OPTIONS')
-    res.setHeader('X-Content-Type-Options', 'nosniff')
-    res.setHeader('Referrer-Policy', 'no-referrer')
+    applySecurityHeaders(res, corsOrigin)
     if (req.method === 'OPTIONS') {
       res.writeHead(204)
       return res.end()
     }
 
-    const url = new URL(req.url, 'http://localhost')
+    const rawUrl = req.url || '/'
+    if (rawUrl.length > 2048 || rawUrl.includes('\0') || rawUrl.includes('\\')) {
+      return fail(res, 400, 'Invalid request URL.')
+    }
+
+    const url = new URL(rawUrl, 'http://localhost')
     const path = url.pathname
 
+    // Block directory traversal attempts (e.g. /../, /%2e%2e/)
+    if (path.includes('..') || /%2e%2e|%5c|%00/i.test(rawUrl)) {
+      return fail(res, 400, 'Invalid request path.')
+    }
+
     try {
+      if (globalRateLimited(req)) throw new TooManyRequestsError('Too many requests. Please slow down.')
       await ready
 
       if (path === '/' && req.method === 'GET') {
@@ -69,8 +77,16 @@ export function createRouter({
         return fail(res, 404, 'Not found.')
       }
 
-      const code = decodeURIComponent(path.slice(1))
-      if (req.method === 'GET' && code && !code.includes('/') && !code.includes('.') && !RESERVED_CODES.has(code.toLowerCase())) {
+      let code
+      try { code = decodeURIComponent(path.slice(1)) } catch { throw new ValidationError('Invalid short code.') }
+      if (
+        req.method === 'GET' &&
+        code &&
+        !code.includes('/') &&
+        !code.includes('.') &&
+        !code.includes('\\') &&
+        !RESERVED_CODES.has(code.toLowerCase())
+      ) {
         return await redirectRoutes(req, res, code)
       }
 

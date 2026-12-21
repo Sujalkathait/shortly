@@ -1,8 +1,14 @@
+function safeCsvCell(value) {
+  const str = String(value ?? '')
+  const neutralized = /^[=+\-@\t\r]/.test(str) ? `'${str}` : str
+  return `"${neutralized.replace(/"/g, '""')}"`
+}
+
 export function exportLinksCsv(links) {
   const origin = typeof window !== 'undefined' ? window.location.origin : ''
   const rows = [['Title', 'Short URL', 'Original URL', 'Clicks', 'Created', 'Label'],
     ...links.map(l => [l.title, l.shortUrl || `${origin}/${l.code}`, l.url, l.clicks, l.created, l.label])]
-  const csv = rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n')
+  const csv = rows.map(r => r.map(safeCsvCell).join(',')).join('\n')
   const a = document.createElement('a')
   a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }))
   a.download = 'shortly-links.csv'; a.click(); URL.revokeObjectURL(a.href)

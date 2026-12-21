@@ -23,9 +23,12 @@ const schema = buildSchema(`
 export function createGraphqlHandler({ authService, accountService, linksService, analyticsService }) {
   return async function handleGraphql(req, res) {
     if (req.method === 'GET') {
-      res.writeHead(200, { 'Content-Type': 'text/html' })
+      res.writeHead(200, {
+        'Content-Type': 'text/html; charset=utf-8',
+        'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'",
+      })
       return res.end(`<!doctype html><title>Shortly GraphQL</title>
-        <body style="font-family:system-ui;background:#0d100f;color:#eef2ef;padding:24px">
+        <body style="font-family:system-ui;background:#0b0f14;color:#eef2f7;padding:24px">
         <h1>Shortly GraphQL</h1>
         <p>POST queries to <code>/graphql</code> with a Bearer token.</p>
         <pre>{
@@ -37,7 +40,14 @@ export function createGraphqlHandler({ authService, accountService, linksService
 
     let body
     try { body = await readBody(req) } catch (e) { return fail(res, 400, e.message) }
-    if (!body.query) return fail(res, 400, 'GraphQL query is required.')
+    if (!body.query || typeof body.query !== 'string') return fail(res, 400, 'GraphQL query is required.')
+    if (body.query.length > 4096) return fail(res, 400, 'GraphQL query is too large.')
+    // Basic nesting-depth guard against GraphQL DoS attacks.
+    let depth = 0
+    for (const ch of body.query) {
+      if (ch === '{' && ++depth > 5) return fail(res, 400, 'GraphQL query is too deeply nested.')
+      if (ch === '}') depth = Math.max(0, depth - 1)
+    }
 
     const auth = await authService.authenticateHeader(req.headers.authorization)
     const requireAuth = () => {

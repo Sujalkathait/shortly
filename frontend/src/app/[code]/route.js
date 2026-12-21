@@ -6,7 +6,15 @@ const SKIP_PATHS = new Set(['favicon.ico', 'robots.txt', 'sitemap.xml', '_next']
 
 export async function GET(req, { params }) {
   const { code } = await params
-  if (!code || code.includes('.') || SKIP_PATHS.has(code.toLowerCase())) {
+  if (
+    !code ||
+    code.length > 64 ||
+    code.includes('.') ||
+    code.includes('/') ||
+    code.includes('\\') ||
+    code.includes('\0') ||
+    SKIP_PATHS.has(code.toLowerCase())
+  ) {
     return Response.json({ error: 'Not found.' }, { status: 404 })
   }
   return proxyToBackend(req, `/${encodeURIComponent(code)}`)
