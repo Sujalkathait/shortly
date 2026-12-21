@@ -31,6 +31,16 @@ export function createRouter({
     try {
       await ready
 
+      if (path === '/' && req.method === 'GET') {
+        return json(res, 200, {
+          ok: true,
+          service: 'shortly-api',
+          message: 'Shortly API is running.',
+          health: '/api/health',
+          graphql: '/graphql',
+        })
+      }
+
       if (path === '/graphql') return await graphqlHandler(req, res)
 
       if (path === '/api/health' && req.method === 'GET') {
