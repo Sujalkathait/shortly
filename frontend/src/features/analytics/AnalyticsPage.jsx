@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { motion } from 'motion/react'
 import { BarChart3, Link2, MousePointerClick, Share2, TrendingUp, Zap, MonitorSmartphone, Globe, Clock3, ArrowUpRight, ArrowDownRight } from 'lucide-react'
 import { TrendChart } from '../../components/TrendChart.jsx'
+import { PageSkeleton } from '../../components/Loaders.jsx'
 import { useAnalytics } from '../../hooks/useAnalytics.js'
 import { timeAgo } from '../../lib/format.js'
 
@@ -28,12 +29,12 @@ function AnalyticsPage({ links }) {
   const total = links.reduce((s, l) => s + l.clicks, 0)
   const days = parseInt(range)
 
-  if (loading || error || !a) return (
+  if (loading) return <PageSkeleton />
+  if (error || !a) return (
     <section className="card page-loading">
       <h1>Analytics</h1>
-      {error ? <p className="error" role="alert">Could not load analytics. {error}</p>
-        : <p role="status">Loading analytics…</p>}
-      {error && <button className="btn-ghost" onClick={() => window.location.reload()}>Try again</button>}
+      <p className="error" role="alert">Could not load analytics. {error}</p>
+      <button className="btn-ghost" onClick={() => window.location.reload()}>Try again</button>
     </section>
   )
 

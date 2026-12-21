@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { motion } from 'motion/react'
 import { ArrowLeft, ArrowRight, Eye, EyeOff, Lock, Mail, Moon, Sun, UserPlus, X } from 'lucide-react'
 import { Logo } from '../../components/Logo.jsx'
+import { Spinner } from '../../components/Loaders.jsx'
 import { fadeUp } from '../../lib/ui.js'
 import { api } from '../../services/api.js'
 
@@ -138,7 +139,7 @@ function AuthPage({ theme, setTheme, onAuth }) {
               </div>
             )}
             <motion.button className="btn-primary big" whileTap={{ scale: .985 }} type="submit" disabled={busy}>
-              <ArrowRight size={18} />
+              {busy ? <Spinner size={16} label="Submitting" /> : <ArrowRight size={18} />}
               {busy ? 'Please wait…' : mode === 'login' ? 'Login' : mode === 'signup' ? 'Create Account' : 'Send Reset Link'}
             </motion.button>
           </form>

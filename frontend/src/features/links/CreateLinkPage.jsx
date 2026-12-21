@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { motion } from 'motion/react'
 import { ArrowLeft, Check, Copy, ExternalLink, Link2 } from 'lucide-react'
+import { Spinner } from '../../components/Loaders.jsx'
 import { normalizeLink } from '../../lib/format.js'
 import { api } from '../../services/api.js'
 
@@ -62,7 +63,8 @@ function CreateLinkPage({ links, setLinks, copy, shortUrl, go, goBack }) {
           </div>
         )}
         <motion.button className="btn-primary big" whileTap={{ scale: .985 }} disabled={busy}>
-          <Link2 size={17} /> {busy ? 'Shortening…' : 'Shorten URL'}
+          {busy ? <Spinner size={16} label="Shortening URL" /> : <Link2 size={17} />}
+          {busy ? 'Shortening…' : 'Shorten URL'}
         </motion.button>
       </form>
     </section>

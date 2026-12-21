@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { motion } from 'motion/react'
 import { BarChart3, CalendarDays, ChevronDown, Copy, Link2, Lock, MousePointerClick, Plus, TrendingUp, Zap } from 'lucide-react'
 import { TrendChart } from '../../components/TrendChart.jsx'
+import { ChartSkeleton, DotsLoader } from '../../components/Loaders.jsx'
 import { useAnalytics } from '../../hooks/useAnalytics.js'
 import { timeAgo } from '../../lib/format.js'
 
@@ -57,7 +58,7 @@ function DashboardPage({ links, go, copy, shortUrl }) {
               ))}
             </div>
           </div>
-          {loading ? <p className="page-loading" role="status">Loading click trend…</p>
+          {loading ? <ChartSkeleton />
             : analyticsError ? <p className="error" role="alert">Could not load click trend. {analyticsError}</p>
               : <TrendChart range={range} data={analytics?.trend.map(d => d.clicks)} dates={analytics?.trend.map(d => d.date)} />}
         </section>
@@ -75,7 +76,7 @@ function DashboardPage({ links, go, copy, shortUrl }) {
 
         <section className="card">
           <div className="card-head"><h2>Recent Clicks</h2><button className="link-btn" onClick={() => go('analytics')}>View All →</button></div>
-          {loading ? <p className="muted" role="status">Loading recent clicks…</p>
+          {loading ? <p className="muted" role="status">Loading <DotsLoader label="" /></p>
             : analyticsError ? <p className="error" role="alert">Recent clicks could not be loaded.</p>
             : recent.length ? <ul className="recent">
             {recent.map(([where, when, color, glyph], idx) => (

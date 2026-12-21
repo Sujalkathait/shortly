@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { ArrowLeft, Check, Eye, EyeOff, Lock, Mail, Settings, Trash2, X, Download, KeyRound, MonitorSmartphone, TriangleAlert, UserRound } from 'lucide-react'
 import { timeAgo, exportLinksCsv } from '../../lib/format.js'
+import { Spinner } from '../../components/Loaders.jsx'
 import { fadeUp } from '../../lib/ui.js'
 import { api } from '../../services/api.js'
 
@@ -235,7 +236,7 @@ function DeleteAccount({ links, onDeleteAccount }) {
                   try { await onDeleteAccount(); close() }
                   catch (err) { setDeleteError(err.message); setBusy(false) }
                 }}>
-                  <Trash2 size={15} /> {busy ? 'Deleting…' : 'Permanently delete'}
+                  {busy ? <Spinner size={15} label="Deleting" /> : <Trash2 size={15} />} {busy ? 'Deleting…' : 'Permanently delete'}
                 </button>
               </div>
             </motion.div>
