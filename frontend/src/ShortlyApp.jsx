@@ -10,7 +10,7 @@ import { Topbar } from './layout/Topbar.jsx'
 import { seedLinks } from './lib/demo-data.js'
 import { normalizeLink } from './lib/format.js'
 import { fadeUp } from './lib/ui.js'
-import { api, tokenStore, checkBackend, getApiBase } from './services/api.js'
+import { api, tokenStore, checkBackend } from './services/api.js'
 
 const DashboardPage = lazy(() => import('./features/dashboard/DashboardPage.jsx').then(m => ({ default: m.DashboardPage })))
 const CreateLinkPage = lazy(() => import('./features/links/CreateLinkPage.jsx').then(m => ({ default: m.CreateLinkPage })))
@@ -85,7 +85,7 @@ export default function ShortlyApp() {
   }
 
   const shortUrl = l => {
-    const origin = (getApiBase() || (typeof window !== 'undefined' ? window.location.origin : '')).replace(/\/$/, '')
+    const origin = typeof window !== 'undefined' ? window.location.origin : ''
     return `${origin}/${l.code}`
   }
 

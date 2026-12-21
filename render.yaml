@@ -30,5 +30,5 @@ services:
     envVars:
       - key: NODE_ENV
         value: production
-      - key: NEXT_PUBLIC_API_URL
+      - key: BACKEND_URL
         sync: false

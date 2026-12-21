@@ -1,12 +1,8 @@
-// Shortly API client for the decoupled Next.js frontend.
-// Uses NEXT_PUBLIC_API_URL in production, or http://localhost:4000 on local :3000.
+// Shortly API client for Next.js.
+// Always calls same-origin routes (/api/*); Next.js proxies them server-side
+// to BACKEND_URL so the real backend host is never exposed to the browser.
 
 export function getApiBase() {
-  const configured = (process.env.NEXT_PUBLIC_API_URL || '').replace(/\/$/, '')
-  if (configured) return configured
-  if (typeof window !== 'undefined' && window.location.port === '3000') {
-    return 'http://localhost:4000'
-  }
   return ''
 }
 
@@ -33,7 +29,7 @@ export const tokenStore = {
 
 export async function checkBackend() {
   try {
-    const res = await fetch(`${getApiBase()}/api/health`, { signal: AbortSignal.timeout(2500) })
+    const res = await fetch('/api/health', { signal: AbortSignal.timeout(4000) })
     const health = await res.json()
     return res.ok && health.ok === true
   } catch { return false }
@@ -41,7 +37,7 @@ export async function checkBackend() {
 
 async function request(path, { method = 'GET', body } = {}) {
   const token = tokenStore.get()
-  const res = await fetch(`${getApiBase()}${path}`, {
+  const res = await fetch(path, {
     method,
     headers: {
       'Content-Type': 'application/json',

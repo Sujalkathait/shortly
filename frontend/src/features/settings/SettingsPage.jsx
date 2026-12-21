@@ -3,7 +3,7 @@ import { AnimatePresence, motion } from 'motion/react'
 import { Check, Eye, EyeOff, Lock, Mail, Settings, Trash2, X, Download, KeyRound, MonitorSmartphone, TriangleAlert, UserRound } from 'lucide-react'
 import { timeAgo, exportLinksCsv } from '../../lib/format.js'
 import { fadeUp } from '../../lib/ui.js'
-import { api, getApiBase } from '../../services/api.js'
+import { api } from '../../services/api.js'
 
 function SettingsPage({ setToast, theme, setTheme, links, user, setUser, backend, section, setSection, onDeleteAccount }) {
   const [name, setName] = useState(user?.name || 'DemoUser')
@@ -64,10 +64,7 @@ function SettingsPage({ setToast, theme, setTheme, links, user, setUser, backend
               <h2>Profile</h2>
               <form onSubmit={saveProfile}>
                 <label className="form-label">Display name<span className="field"><input value={name} onChange={e => setName(e.target.value)} /></span></label>
-                <label className="form-label">Email<span className="field"><Mail size={16} /><input type="email" value={email} onChange={e => setEmail(e.target.value)} /></span>
-                  <small className="muted field-note">Changing your email sends a verification link to the new address.</small></label>
-                <label className="form-label">Short domain<span className="field"><span className="prefix">http://</span><input value={(() => { try { const b = getApiBase(); return b ? new URL(b).host : (typeof window !== 'undefined' ? window.location.host : 'localhost:4000') } catch { return 'localhost:4000' } })()} readOnly aria-readonly="true" /></span>
-                  </label>
+                <label className="form-label">Email<span className="field"><Mail size={16} /><input type="email" value={email} onChange={e => setEmail(e.target.value)} /></span></label>
                 <button className="btn-primary settings-save" type="submit">Save changes</button>
               </form>
               <div className="settings-block">
