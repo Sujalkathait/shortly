@@ -15,7 +15,8 @@
   --text:#16233c; --muted:#5b6b82; --blue-ink:#0f766e; --input-bg:#fff;
   --shadow:0 12px 32px rgba(15,23,42,.14);
 }
-*{box-sizing:border-box} html,body{margin:0}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;background:var(--bg);overflow-x:clip}
 body{
   font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif; color:var(--text);
   background:var(--bg); min-height:100vh; font-size:15px;
@@ -767,9 +768,15 @@ button, a {
 .skip-link {
   position: fixed; top: var(--space-2); left: var(--space-2); z-index: 100;
   padding: var(--space-3) var(--space-4); border-radius: var(--control-radius);
-  background: var(--panel-solid); color: var(--text); transform: translateY(-200%);
+  background: var(--panel-solid); color: var(--text);
+  border: 1px solid var(--border);
+  opacity: 0; pointer-events: none; transform: translateY(-200%);
+  width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%);
 }
-.skip-link:focus { transform: translateY(0); }
+.skip-link:focus-visible {
+  opacity: 1; pointer-events: auto; transform: translateY(0);
+  width: auto; height: auto; overflow: visible; clip-path: none;
+}
 :focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 3px; }
 button:not(:disabled):active { filter: brightness(.92); }
 .icon-btn:hover, .user-chip:hover, .settings-nav button:hover { background: var(--surface-hover); }
