@@ -14,9 +14,7 @@ export function createAccountRoutes({ accountService }) {
       return true
     }
     if (path === '/api/me' && req.method === 'DELETE') {
-      let body = {}
-      try { body = await readBody(req) } catch { body = {} }
-      const result = await accountService.deleteAccount(auth.user, body.password)
+      const result = await accountService.deleteAccount(auth.user)
       json(res, 200, result)
       return true
     }

@@ -59,7 +59,7 @@ export const api = {
   updateProfile: (name, email) => request('/api/me', { method: 'PATCH', body: { name, email } }),
   changePassword: (currentPassword, newPassword) =>
     request('/api/me/change-password', { method: 'POST', body: { currentPassword, newPassword } }),
-  deleteAccount: password => request('/api/me', { method: 'DELETE', body: { password } }),
+  deleteAccount: () => request('/api/me', { method: 'DELETE' }),
   preferences: prefs => request('/api/me/preferences', { method: 'PATCH', body: prefs }),
   sessions: () => request('/api/me/sessions'),
   revokeSession: id => request(`/api/me/sessions/${id}`, { method: 'DELETE' }),

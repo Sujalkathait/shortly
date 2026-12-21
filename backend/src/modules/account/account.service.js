@@ -53,10 +53,7 @@ export function createAccountService({ userRepo, authRepo, linkRepo, cache }) {
       return { message: 'Signed out of all other devices.' }
     },
 
-    async deleteAccount(user, password) {
-      if (!verifyPassword(String(password || ''), user.password_hash)) {
-        throw new UnauthorizedError('Password is incorrect.')
-      }
+    async deleteAccount(user) {
       const owned = await linkRepo.listCodesByUser(user.id)
       await userRepo.deleteById(user.id)
       await Promise.all(owned.map(l => cache.del(`link:${l.code.toLowerCase()}`)))

@@ -104,7 +104,7 @@ Request -> Router -> Route Handler -> Service -> Repository -> DB / Cache
 
 - Passwords hashed with `scrypt` + random salt, verified with `timingSafeEqual`.
 - Bearer session tokens are random 32-byte strings, stored only as `SHA-256` hashes.
-- Changing password signs out all other devices; deleting account requires password re-entry.
+- Changing password signs out all other devices; deleting account uses a confirmation dialog (`DELETE` + checkbox).
 - Rate limiting on `/api/auth/*` (30 requests / 15 min / IP).
 - SQL is parameterized everywhere (prevents SQL injection).
 - URLs must be `http://` or `https://` (blocks `javascript:` XSS).

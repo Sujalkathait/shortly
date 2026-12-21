@@ -124,9 +124,7 @@ test('login rejects wrong password; change password + sessions + delete account'
   const csv = await call('/api/export.csv', { token })
   assert.match(String(csv.data), /my-link/)
 
-  const badDelete = await call('/api/me', { method: 'DELETE', token, body: { password: 'wrong' } })
-  assert.equal(badDelete.status, 401)
-  const deleted = await call('/api/me', { method: 'DELETE', token, body: { password: 'newpassword456' } })
+  const deleted = await call('/api/me', { method: 'DELETE', token })
   assert.equal(deleted.status, 200)
   const afterDelete = await call('/api/me', { token })
   assert.equal(afterDelete.status, 401)

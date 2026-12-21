@@ -184,11 +184,18 @@ function ChangePassword({ setToast }) {
 function DeleteAccount({ links, onDeleteAccount }) {
   const [open, setOpen] = useState(false)
   const [typed, setTyped] = useState('')
-  const [password, setPassword] = useState('')
   const [understood, setUnderstood] = useState(false)
+  const [busy, setBusy] = useState(false)
   const [deleteError, setDeleteError] = useState('')
-  const ready = typed === 'DELETE' && password.length >= 6 && understood
+  const ready = typed.trim() === 'DELETE' && understood && !busy
   const totalClicks = links.reduce((s, l) => s + l.clicks, 0)
+  const close = () => {
+    if (busy) return
+    setOpen(false)
+    setTyped('')
+    setUnderstood(false)
+    setDeleteError('')
+  }
   return (
     <section className="card settings danger-card">
       <h2>Delete account</h2>
@@ -201,34 +208,34 @@ function DeleteAccount({ links, onDeleteAccount }) {
 
       <AnimatePresence>
         {open && (
-          <motion.div className="overlay" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setOpen(false)}>
+          <motion.div className="overlay" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={close}>
             <motion.div className="share-modal delete-modal" role="alertdialog" aria-modal="true" aria-labelledby="delete-title"
               initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 12 }}
               transition={{ duration: .22 }} onClick={e => e.stopPropagation()}>
               <div className="card-head">
                 <h2 id="delete-title"><TriangleAlert size={18} className="danger-icon" /> Delete account?</h2>
-                <button className="icon-btn" aria-label="Cancel" onClick={() => setOpen(false)} autoFocus><X size={17} /></button>
+                <button className="icon-btn" aria-label="Cancel" onClick={close} autoFocus><X size={17} /></button>
               </div>
               <p className="muted small">
-                {links.length} links and all click history will be erased. Type <strong>DELETE</strong> and enter
-                your password to confirm.
+                {links.length} links and all click history will be permanently erased. Type <strong>DELETE</strong> to confirm.
               </p>
               <label className="form-label">Type DELETE to confirm
                 <span className="field"><input value={typed} onChange={e => setTyped(e.target.value)} placeholder="DELETE" autoComplete="off" /></span>
               </label>
-              <PasswordField label="Your password" value={password} onChange={setPassword} autoComplete="current-password" />
               {deleteError && <p className="error" role="alert">{deleteError}</p>}
               <label className="check delete-check">
                 <input type="checkbox" checked={understood} onChange={e => setUnderstood(e.target.checked)} />
                 I understand this cannot be undone
               </label>
               <div className="delete-actions">
-                <button className="btn-ghost" onClick={() => setOpen(false)}>Cancel</button>
+                <button className="btn-ghost" disabled={busy} onClick={close}>Cancel</button>
                 <button className="btn-danger" disabled={!ready} onClick={async () => {
-                  try { await onDeleteAccount(password); setOpen(false) }
-                  catch (err) { setDeleteError(err.message) }
+                  setBusy(true)
+                  setDeleteError('')
+                  try { await onDeleteAccount(); close() }
+                  catch (err) { setDeleteError(err.message); setBusy(false) }
                 }}>
-                  <Trash2 size={15} /> Permanently delete
+                  <Trash2 size={15} /> {busy ? 'Deleting…' : 'Permanently delete'}
                 </button>
               </div>
             </motion.div>

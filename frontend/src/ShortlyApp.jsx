@@ -115,8 +115,8 @@ export default function ShortlyApp() {
     setPrevPage('dashboard')
   }
 
-  async function handleDeleteAccount(password) {
-    await api.deleteAccount(password)
+  async function handleDeleteAccount() {
+    await api.deleteAccount()
     tokenStore.clear()
     setLinks([])
     setUser(null)
