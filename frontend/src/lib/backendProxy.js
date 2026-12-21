@@ -36,6 +36,7 @@ export async function proxyToBackend(req, targetPath) {
       body: hasBody && body && body.byteLength > 0 ? body : undefined,
       redirect: 'manual',
       cache: 'no-store',
+      signal: AbortSignal.timeout(25000),
     })
 
     const resHeaders = new Headers()
@@ -51,10 +52,15 @@ export async function proxyToBackend(req, targetPath) {
       status: upstream.status,
       headers: resHeaders,
     })
-  } catch {
+  } catch (err) {
+    const isTimeout = err?.name === 'TimeoutError' || err?.name === 'AbortError'
     return Response.json(
-      { error: 'Service is temporarily unavailable. Please try again.' },
-      { status: 502 },
+      {
+        error: isTimeout
+          ? 'The server took too long to respond. It may be waking up — please try again in a few seconds.'
+          : 'Service is temporarily unavailable. Please try again in a moment.',
+      },
+      { status: isTimeout ? 504 : 502 },
     )
   }
 }

@@ -15,14 +15,24 @@ function CreateLinkPage({ links, setLinks, copy, shortUrl, go, goBack }) {
 
   const submit = async e => {
     e.preventDefault()
+    const trimmed = url.trim()
+    if (!trimmed) return setError('Please paste a URL to shorten, e.g. https://example.com')
     let parsed
-    try { parsed = new URL(url.startsWith('http') ? url : `https://${url}`) } catch { return setError('Enter a valid URL, e.g. https://example.com') }
-    if (!parsed.hostname.includes('.')) return setError('Enter a valid URL, e.g. https://example.com')
-    if (alias && !/^[a-zA-Z0-9-_]{3,24}$/.test(alias)) return setError('Custom alias: 3–24 letters, numbers, - or _.')
+    try { parsed = new URL(/^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`) } catch { return setError('Please enter a valid website URL, e.g. https://example.com') }
+    if (!['http:', 'https:'].includes(parsed.protocol) || !parsed.hostname.includes('.')) {
+      return setError('Please enter a valid website URL, e.g. https://example.com')
+    }
+    if (alias && !/^[a-zA-Z0-9-_]{3,24}$/.test(alias.trim())) {
+      return setError('Custom alias must be 3–24 characters using letters, numbers, - or _.')
+    }
     setError('')
     setBusy(true)
     try {
-      const data = await api.createLink({ url: parsed.href, alias: alias || undefined, label: label || undefined })
+      const data = await api.createLink({
+        url: parsed.href,
+        alias: alias.trim() || undefined,
+        label: label.trim() || undefined,
+      })
       const link = normalizeLink(data.link)
       setLinks([link, ...links])
       setUrl('')

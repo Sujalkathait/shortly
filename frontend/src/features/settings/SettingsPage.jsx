@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
-import { ArrowLeft, Check, Eye, EyeOff, Lock, Mail, Settings, Trash2, X, Download, KeyRound, MonitorSmartphone, TriangleAlert, UserRound } from 'lucide-react'
+import { ArrowLeft, Check, Copy, Eye, EyeOff, Lock, Mail, Settings, Trash2, Webhook, X, Download, KeyRound, MonitorSmartphone, TriangleAlert, UserRound } from 'lucide-react'
 import { timeAgo, exportLinksCsv } from '../../lib/format.js'
 import { Spinner } from '../../components/Loaders.jsx'
 import { fadeUp } from '../../lib/ui.js'
@@ -35,7 +35,8 @@ function SettingsPage({ setToast, theme, setTheme, links, user, setUser, section
   }
   const sections = [
     ['profile', UserRound, 'Profile'], ['password', KeyRound, 'Password'],
-    ['preferences', Settings, 'Preferences'], ['danger', TriangleAlert, 'Delete account'],
+    ['webhooks', Webhook, 'Webhooks'], ['preferences', Settings, 'Preferences'],
+    ['danger', TriangleAlert, 'Delete account'],
   ]
   return (
     <div className="settings-layout">
@@ -91,6 +92,8 @@ function SettingsPage({ setToast, theme, setTheme, links, user, setUser, section
           )}
 
           {section === 'password' && <ChangePassword setToast={setToast} />}
+
+          {section === 'webhooks' && <WebhooksPanel setToast={setToast} />}
 
           {section === 'preferences' && (
             <section className="card settings">
@@ -178,6 +181,107 @@ function ChangePassword({ setToast }) {
         {done && <p className="success" role="status"><Check size={15} /> Password updated successfully.</p>}
         <button className="btn-primary settings-save" type="submit"><KeyRound size={15} /> Update password</button>
       </form>
+    </section>
+  )
+}
+
+function WebhooksPanel({ setToast }) {
+  const [hooks, setHooks] = useState([])
+  const [url, setUrl] = useState('')
+  const [events, setEvents] = useState({ 'link.created': true, 'click.recorded': true })
+  const [loading, setLoading] = useState(true)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const [secret, setSecret] = useState('')
+
+  useEffect(() => {
+    api.webhooks()
+      .then(({ webhooks }) => setHooks(webhooks))
+      .catch(err => setError(err.message))
+      .finally(() => setLoading(false))
+  }, [])
+
+  const submit = async e => {
+    e.preventDefault()
+    const selected = Object.entries(events).filter(([, on]) => on).map(([name]) => name)
+    if (!url.trim()) return setError('Please enter your webhook URL (https://...).')
+    if (!selected.length) return setError('Select at least one event to send.')
+    setError('')
+    setSecret('')
+    setBusy(true)
+    try {
+      const { webhook, secret: newSecret } = await api.createWebhook({ url: url.trim(), events: selected })
+      setHooks([webhook, ...hooks])
+      setUrl('')
+      setSecret(newSecret)
+      setToast('Webhook added')
+    } catch (err) { setError(err.message) }
+    setBusy(false)
+  }
+
+  return (
+    <section className="card settings">
+      <h2>Webhooks</h2>
+      <p className="muted small settings-intro">
+        Instead of polling the API, add a webhook URL and Shortly will push signed JSON events
+        (<code>X-Shortly-Signature</code>) when links are created or clicked.
+      </p>
+      <form onSubmit={submit} noValidate>
+        <label className="form-label">Endpoint URL
+          <span className="field"><Webhook size={16} />
+            <input value={url} onChange={e => setUrl(e.target.value)} placeholder="https://your-server.com/webhook" inputMode="url" />
+          </span>
+        </label>
+        <div className="auth-row" style={{ marginTop: '.9rem', justifyContent: 'flex-start', flexWrap: 'wrap' }}>
+          {['link.created', 'click.recorded'].map(ev => (
+            <label key={ev} className="check">
+              <input
+                type="checkbox"
+                checked={events[ev]}
+                onChange={e => setEvents(prev => ({ ...prev, [ev]: e.target.checked }))}
+              />
+              <span className="mono">{ev}</span>
+            </label>
+          ))}
+        </div>
+        {error && <p className="error" role="alert">{error}</p>}
+        {secret && (
+          <div className="created-box" role="status">
+            <p className="created-head"><Check size={16} /> Copy your signing secret (shown once)</p>
+            <div className="created-row">
+              <input readOnly value={secret} aria-label="Webhook signing secret" onFocus={e => e.target.select()} />
+              <button type="button" className="btn-primary" onClick={async () => {
+                try { await navigator.clipboard.writeText(secret) } catch { /* ignore */ }
+                setToast('Signing secret copied')
+              }}><Copy size={15} /> Copy</button>
+            </div>
+          </div>
+        )}
+        <button className="btn-primary settings-save" type="submit" disabled={busy}>
+          {busy ? <Spinner size={15} label="Adding webhook" /> : <Webhook size={15} />} {busy ? 'Adding…' : 'Add webhook'}
+        </button>
+      </form>
+
+      <div className="settings-block">
+        <h3>Active webhooks</h3>
+        {loading ? <p className="muted small">Loading webhooks…</p>
+          : hooks.length === 0 ? <p className="muted small">No webhooks configured yet.</p>
+            : hooks.map(h => (
+              <div key={h.id} className="session-row">
+                <div style={{ minWidth: 0 }}>
+                  <strong className="mono" style={{ wordBreak: 'break-all' }}>{h.url}</strong>
+                  <p className="muted small">{h.events.join(', ')}</p>
+                </div>
+                <button className="btn-ghost small-btn" onClick={async () => {
+                  try {
+                    await api.deleteWebhook(h.id)
+                    setHooks(hooks.filter(x => x.id !== h.id))
+                    setToast('Webhook deleted')
+                  } catch (err) { setError(err.message) }
+                }}><Trash2 size={14} /> Remove</button>
+              </div>
+            ))}
+      </div>
     </section>
   )
 }
