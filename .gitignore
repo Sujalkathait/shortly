@@ -1,0 +1,41 @@
+# Dependencies and Next.js build output
+node_modules/
+frontend/node_modules/
+backend/node_modules/
+.next/
+frontend/.next/
+frontend/out/
+dist/
+
+# Local databases and runtime data
+data/
+backend/data/
+*.db
+*.db-*
+*.sqlite
+*.sqlite-*
+
+# Environment files and local secrets
+.env
+.env.*
+backend/.env
+backend/.env.*
+frontend/.env
+frontend/.env.*
+*.pem
+*.key
+*.secret
+!.env.example
+!backend/.env.example
+!frontend/.env.example
+
+# Platform & deployment local state
+.vercel/
+
+# Logs, coverage, and OS/editor metadata
+*.log
+coverage/
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

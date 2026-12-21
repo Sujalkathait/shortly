@@ -1,0 +1,19 @@
+{
+  "name": "shortly-fullstack",
+  "private": true,
+  "version": "2.0.0",
+  "description": "Shortly URL shortener — decoupled Next.js frontend and SOLID Node.js backend",
+  "scripts": {
+    "install:all": "npm install --prefix frontend && npm install --prefix backend",
+    "dev:frontend": "npm run dev --prefix frontend",
+    "dev:backend": "npm run dev --prefix backend",
+    "build": "npm run build --prefix frontend",
+    "build:frontend": "npm run build --prefix frontend",
+    "start:frontend": "npm run start --prefix frontend",
+    "start:backend": "npm run start --prefix backend",
+    "test": "npm test --prefix backend"
+  },
+  "engines": {
+    "node": ">=22.5"
+  }
+}

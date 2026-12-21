@@ -1,0 +1,19 @@
+{
+  "name": "shortly-backend",
+  "private": true,
+  "version": "2.0.0",
+  "description": "Shortly API — SOLID modular Node.js REST & GraphQL backend with SQLite or Neon Postgres",
+  "type": "module",
+  "engines": {
+    "node": ">=22.5"
+  },
+  "scripts": {
+    "dev": "node --watch src/server.js",
+    "start": "node src/server.js",
+    "test": "node --test test/api.test.js"
+  },
+  "dependencies": {
+    "graphql": "^17.1.0",
+    "shortly-fullstack": "file:.."
+  }
+}
