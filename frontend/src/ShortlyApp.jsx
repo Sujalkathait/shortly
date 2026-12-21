@@ -9,6 +9,7 @@ import { PageBoundary } from './components/PageBoundary.jsx'
 import { Sidebar } from './layout/Sidebar.jsx'
 import { Topbar } from './layout/Topbar.jsx'
 import { normalizeLink } from './lib/format.js'
+import { invalidateAnalyticsCache } from './hooks/useAnalytics.js'
 import { fadeUp } from './lib/ui.js'
 import { api, tokenStore, checkBackend } from './services/api.js'
 
@@ -50,7 +51,14 @@ export default function ShortlyApp() {
 
     if (!savedToken) {
       setBooting(false)
-      checkBackend().catch(() => {}) // silent wake-up ping
+      try {
+        if (!window.sessionStorage.getItem('shortly-warmed')) {
+          window.sessionStorage.setItem('shortly-warmed', '1')
+          checkBackend().catch(() => {}) // silent wake-up ping once per session
+        }
+      } catch {
+        checkBackend().catch(() => {})
+      }
       return () => { active = false }
     }
 
@@ -118,6 +126,7 @@ export default function ShortlyApp() {
   async function handleLogout() {
     try { await api.logout() } catch { /* already signed out */ }
     tokenStore.clear()
+    invalidateAnalyticsCache()
     setUser(null)
     setLinks([])
     setAuthed(false)
@@ -128,6 +137,7 @@ export default function ShortlyApp() {
   async function handleDeleteAccount() {
     await api.deleteAccount()
     tokenStore.clear()
+    invalidateAnalyticsCache()
     setLinks([])
     setUser(null)
     setAuthed(false)
