@@ -842,9 +842,23 @@ button:not(:disabled):active { filter: brightness(.92); }
 }
 
 @keyframes shortly-shimmer {
-  0% { background-position: -200% 0; }
-  100% { background-position: 200% 0; }
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(100%); }
 }
+
+@keyframes shortly-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes shortly-fade-up {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.css-fade-in { animation: shortly-fade-in .2s ease-out; }
+.css-fade-up { animation: shortly-fade-up .24s ease-out; }
+.css-toast-in { animation: shortly-fade-up .2s ease-out; }
 
 /* 1. Spinner loader (inside buttons) */
 .loader-spinner {
@@ -933,16 +947,25 @@ button:not(:disabled):active { filter: brightness(.92); }
   color: var(--accent);
 }
 
-/* 5. Shimmer skeleton loader (lazy pages & charts) */
+/* 5. GPU-composited shimmer skeleton loader (lazy pages & charts) */
 .shimmer {
+  position: relative;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--border) 32%, var(--panel));
+}
+.shimmer::after {
+  content: "";
+  position: absolute;
+  inset: 0;
   background: linear-gradient(
     90deg,
-    var(--panel) 0%,
-    color-mix(in srgb, var(--border) 60%, var(--panel)) 50%,
-    var(--panel) 100%
+    transparent 0%,
+    color-mix(in srgb, var(--text) 8%, transparent) 50%,
+    transparent 100%
   );
-  background-size: 200% 100%;
+  transform: translateX(-100%);
   animation: shortly-shimmer 1.35s ease-in-out infinite;
+  will-change: transform;
 }
 .skeleton-wrap { display: grid; gap: .6rem; }
 .skeleton-line { border-radius: 7px; }

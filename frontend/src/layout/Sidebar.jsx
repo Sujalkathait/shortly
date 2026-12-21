@@ -1,5 +1,4 @@
-import { motion } from 'motion/react'
-import { BarChart3, LayoutDashboard, Link2, LogOut, Menu, Plus, Settings } from 'lucide-react'
+import { BarChart3, LayoutDashboard, Link2, LogOut, Plus, Settings } from 'lucide-react'
 import { Logo } from '../components/Logo.jsx'
 
 function Sidebar({ page, setPage, open, onLogout }) {
@@ -15,7 +14,7 @@ function Sidebar({ page, setPage, open, onLogout }) {
       <nav aria-label="Primary">
         {nav.map(([id, Icon, label]) => (
           <button key={id} className={page === id ? 'nav-item active' : 'nav-item'} onClick={() => setPage(id)} aria-current={page === id ? 'page' : undefined}>
-            {page === id && <motion.span className="nav-pill" layoutId="nav-pill" transition={{ type: 'spring', stiffness: 420, damping: 36 }} />}
+            {page === id && <span className="nav-pill" aria-hidden="true" />}
             <span className="nav-label"><Icon size={18} /> {label}</span>
           </button>
         ))}

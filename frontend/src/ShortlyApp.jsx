@@ -1,7 +1,6 @@
 'use client'
 
 import { lazy, Suspense, useEffect, useState } from 'react'
-import { AnimatePresence, MotionConfig, motion } from 'motion/react'
 import { BarChart3, Check, LayoutDashboard, Link2, Plus, Settings } from 'lucide-react'
 import { AuthPage } from './features/auth/AuthPage.jsx'
 import { FullScreenLoader, PageSkeleton } from './components/Loaders.jsx'
@@ -10,7 +9,6 @@ import { Sidebar } from './layout/Sidebar.jsx'
 import { Topbar } from './layout/Topbar.jsx'
 import { normalizeLink } from './lib/format.js'
 import { invalidateAnalyticsCache } from './hooks/useAnalytics.js'
-import { fadeUp } from './lib/ui.js'
 import { api, tokenStore, checkBackend } from './services/api.js'
 
 const DashboardPage = lazy(() => import('./features/dashboard/DashboardPage.jsx').then(m => ({ default: m.DashboardPage })))
@@ -42,9 +40,6 @@ export default function ShortlyApp() {
 
   const goBack = () => setPage(prevPage || 'dashboard')
 
-  // Instant first paint: if there is no saved token, open AuthPage right away
-  // and silently wake the backend in the background. Only show FullScreenLoader
-  // when restoring an existing signed-in session.
   useEffect(() => {
     let active = true
     const savedToken = tokenStore.get()
@@ -54,7 +49,7 @@ export default function ShortlyApp() {
       try {
         if (!window.sessionStorage.getItem('shortly-warmed')) {
           window.sessionStorage.setItem('shortly-warmed', '1')
-          checkBackend().catch(() => {}) // silent wake-up ping once per session
+          checkBackend().catch(() => {})
         }
       } catch {
         checkBackend().catch(() => {})
@@ -147,14 +142,14 @@ export default function ShortlyApp() {
   }
 
   return (
-    <MotionConfig reducedMotion="user">
+    <>
       <a className="skip-link" href="#main-content">Skip to content</a>
       {booting ? (
         <FullScreenLoader text="Opening your workspace" />
       ) : !authed ? (
         <AuthPage key="auth" theme={theme} setTheme={setTheme} onAuth={handleAuth} />
       ) : (
-        <motion.div key="app" className="shell" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: .25 }}>
+        <div className="shell css-fade-in">
           <Sidebar page={page} setPage={go} open={sidebarOpen} onLogout={handleLogout} />
           {sidebarOpen && <button className="scrim" aria-label="Close menu" onClick={() => setSidebarOpen(false)} />}
           <div className="main-col">
@@ -163,22 +158,20 @@ export default function ShortlyApp() {
               go={go} setSettingsSection={setSettingsSection} links={links} user={user}
               onLogout={handleLogout}
             />
-            <AnimatePresence mode="wait">
-              <motion.main id="main-content" tabIndex={-1} key={page} className="content" {...fadeUp} transition={{ duration: .24 }}>
-                <PageBoundary>
-                  <Suspense fallback={<PageSkeleton />}>
-                    {page === 'dashboard' && <DashboardPage links={links} go={go} copy={copy} shortUrl={shortUrl} />}
-                    {page === 'create' && <CreateLinkPage links={links} setLinks={setLinks} copy={copy} shortUrl={shortUrl} go={go} goBack={goBack} />}
-                    {page === 'manage' && <ManageLinksPage links={links} setLinks={setLinks} query={globalSearch} setQuery={setGlobalSearch} copy={copy} shortUrl={shortUrl} setToast={setToast} go={go} />}
-                    {page === 'analytics' && <AnalyticsPage links={links} />}
-                    {page === 'settings' && <SettingsPage setToast={setToast} theme={theme} setTheme={setTheme} links={links}
-                      user={user} setUser={setUser}
-                      section={settingsSection} setSection={setSettingsSection}
-                      onDeleteAccount={handleDeleteAccount} goBack={goBack} />}
-                  </Suspense>
-                </PageBoundary>
-              </motion.main>
-            </AnimatePresence>
+            <main id="main-content" tabIndex={-1} key={page} className="content css-fade-up">
+              <PageBoundary>
+                <Suspense fallback={<PageSkeleton />}>
+                  {page === 'dashboard' && <DashboardPage links={links} go={go} copy={copy} shortUrl={shortUrl} />}
+                  {page === 'create' && <CreateLinkPage links={links} setLinks={setLinks} copy={copy} shortUrl={shortUrl} go={go} goBack={goBack} />}
+                  {page === 'manage' && <ManageLinksPage links={links} setLinks={setLinks} query={globalSearch} setQuery={setGlobalSearch} copy={copy} shortUrl={shortUrl} setToast={setToast} go={go} />}
+                  {page === 'analytics' && <AnalyticsPage links={links} />}
+                  {page === 'settings' && <SettingsPage setToast={setToast} theme={theme} setTheme={setTheme} links={links}
+                    user={user} setUser={setUser}
+                    section={settingsSection} setSection={setSettingsSection}
+                    onDeleteAccount={handleDeleteAccount} goBack={goBack} />}
+                </Suspense>
+              </PageBoundary>
+            </main>
           </div>
           <nav className="mobile-nav" aria-label="Primary">
             {[['dashboard', LayoutDashboard, 'Home'], ['create', Plus, 'Create'], ['manage', Link2, 'Links'],
@@ -189,16 +182,14 @@ export default function ShortlyApp() {
               </button>
             ))}
           </nav>
-        </motion.div>
+        </div>
       )}
 
-      <AnimatePresence>
-        {toast && (
-          <motion.div className="toast" role="status" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 8 }}>
-            <Check size={16} /> {toast}
-          </motion.div>
-        )}
-      </AnimatePresence>
-    </MotionConfig>
+      {toast && (
+        <div className="toast css-toast-in" role="status">
+          <Check size={16} /> {toast}
+        </div>
+      )}
+    </>
   )
 }
