@@ -1,14 +1,21 @@
 import { useState } from 'react'
 import { motion } from 'motion/react'
-import { BarChart3, CalendarDays, ChevronDown, Copy, Link2, Lock, MousePointerClick, Plus, TrendingUp, Zap } from 'lucide-react'
+import { BarChart3, CalendarDays, ChevronDown, Copy, Link2, Lock, MousePointerClick, Plus, RefreshCw, Sparkles, TrendingUp, Zap } from 'lucide-react'
 import { TrendChart } from '../../components/TrendChart.jsx'
 import { ChartSkeleton, DotsLoader } from '../../components/Loaders.jsx'
 import { useAnalytics } from '../../hooks/useAnalytics.js'
 import { timeAgo } from '../../lib/format.js'
 
-function DashboardPage({ links, go, copy, shortUrl }) {
-  const [range, setRange] = useState('7D')
-  const { data: analytics, error: analyticsError, loading } = useAnalytics(range, links)
+function getGreeting(name) {
+  const hour = new Date().getHours()
+  const salutation = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening'
+  const first = String(name || '').trim().split(/\s+/)[0]
+  return first ? `${salutation}, ${first}` : salutation
+}
+
+function DashboardPage({ user, defaultRange = '7D', links, go, copy, shortUrl }) {
+  const [range, setRange] = useState(defaultRange)
+  const { data: analytics, error: analyticsError, loading, retry } = useAnalytics(range, links)
   const totalClicks = links.reduce((s, l) => s + l.clicks, 0)
   const most = [...links].sort((a, b) => b.clicks - a.clicks)[0]
   const rangeClicks = analytics ? analytics.trend.reduce((s, d) => s + d.clicks, 0) : 0
@@ -19,10 +26,36 @@ function DashboardPage({ links, go, copy, shortUrl }) {
     { icon: Zap, label: `Clicks · ${range}`, value: !analytics ? '—' : rangeClicks, sub: `Last ${parseInt(range)} days`, spark: analytics?.trend.map(d => d.clicks) || null },
   ]
   const recent = analytics?.recentClicks?.slice(0, 3).map(c => [`${c.browser} · ${c.os}`, timeAgo(c.created_at), 'var(--accent)', '●']) || []
+
+  // Contextual recommendation based on user activity
+  const tip = links.length === 0
+    ? {
+        title: 'Create your first short link',
+        text: 'Turn any long URL into a clean link and track every click automatically.',
+        actionLabel: 'Create link',
+        action: () => go('create'),
+      }
+    : totalClicks === 0
+      ? {
+          title: `Share “${most.title}” to start tracking`,
+          text: 'Your link is ready. Copy and share it anywhere to see browser, device, and time stats.',
+          actionLabel: 'Copy link',
+          action: () => copy(shortUrl(most)),
+        }
+      : {
+          title: `“${most.title}” is leading with ${most.clicks} clicks`,
+          text: 'Check Analytics to see peak hours, browsers, and traffic sources.',
+          actionLabel: 'Open analytics',
+          action: () => go('analytics'),
+        }
+
   return (
     <>
       <div className="page-head">
-        <div><h1>Dashboard</h1><p className="muted">Track your links and performance</p></div>
+        <div>
+          <h1>{getGreeting(user?.name)}</h1>
+          <p className="muted">Track your links and performance</p>
+        </div>
         <label className="select-wrap"><CalendarDays size={16} /><span className="sr-only">Date range</span>
           <select value={range} onChange={e => setRange(e.target.value)} aria-label="Date range">
             <option value="7D">Last 7 Days</option><option value="14D">Last 14 Days</option><option value="30D">Last 30 Days</option>
@@ -30,9 +63,20 @@ function DashboardPage({ links, go, copy, shortUrl }) {
         </label>
       </div>
 
+      <section className="card tip-banner" aria-label="Recommended next step">
+        <div className="tip-body">
+          <span className="tip-icon" aria-hidden="true"><Sparkles size={16} /></span>
+          <div>
+            <strong>{tip.title}</strong>
+            <p className="muted small">{tip.text}</p>
+          </div>
+        </div>
+        <button className="btn-ghost small-btn" onClick={tip.action}>{tip.actionLabel}</button>
+      </section>
+
       <div className="stats">
         {stats.map((s, i) => (
-          <motion.article key={s.label} className="card stat" initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * .06 }}>
+          <motion.article key={s.label} className="card stat" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: .25, delay: i * .04 }}>
             <div className="stat-body">
               <p className="stat-label"><s.icon size={14} /> {s.label}</p>
               <p className="stat-value">{s.value}</p>
@@ -40,7 +84,7 @@ function DashboardPage({ links, go, copy, shortUrl }) {
               {s.spark && (
                 <svg className="spark" viewBox="0 0 120 28" aria-hidden="true">
                   <polyline fill="none" stroke="var(--accent)" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round"
-                    points={s.spark.map((v, i) => `${(i * 120) / Math.max(1, s.spark.length - 1)},${26 - (v / Math.max(...s.spark, 1)) * 22}`).join(' ')} />
+                    points={s.spark.map((v, idx) => `${(idx * 120) / Math.max(1, s.spark.length - 1)},${26 - (v / Math.max(...s.spark, 1)) * 22}`).join(' ')} />
                 </svg>
               )}
             </div>
@@ -59,8 +103,12 @@ function DashboardPage({ links, go, copy, shortUrl }) {
             </div>
           </div>
           {loading ? <ChartSkeleton />
-            : analyticsError ? <p className="error" role="alert">Could not load click trend. {analyticsError}</p>
-              : <TrendChart range={range} data={analytics?.trend.map(d => d.clicks)} dates={analytics?.trend.map(d => d.date)} />}
+            : analyticsError ? (
+              <div className="inline-error">
+                <p className="error" role="alert">Could not load click trend. {analyticsError}</p>
+                <button className="btn-ghost small-btn" onClick={retry}><RefreshCw size={14} /> Retry</button>
+              </div>
+            ) : <TrendChart range={range} data={analytics?.trend.map(d => d.clicks)} dates={analytics?.trend.map(d => d.date)} />}
         </section>
 
         <section className="card">
@@ -68,7 +116,7 @@ function DashboardPage({ links, go, copy, shortUrl }) {
           {links.length ? <ul className="top-list">
             {[...links].sort((a, b) => b.clicks - a.clicks).slice(0, 5).map(l => (
               <li key={l.id}><span className="top-name">{l.title}</span>
-                <span className="bar-track"><motion.span className="bar" initial={{ width: 0 }} animate={{ width: `${(l.clicks / (most?.clicks || 1)) * 100}%` }} transition={{ duration: .7, ease: 'easeOut' }} /></span>
+                <span className="bar-track"><motion.span className="bar" initial={{ width: 0 }} animate={{ width: `${(l.clicks / (most?.clicks || 1)) * 100}%` }} transition={{ duration: .55, ease: 'easeOut' }} /></span>
                 <strong>{l.clicks}</strong></li>
             ))}
           </ul> : <p className="muted">Create a link to see its performance here.</p>}
@@ -77,7 +125,7 @@ function DashboardPage({ links, go, copy, shortUrl }) {
         <section className="card">
           <div className="card-head"><h2>Recent Clicks</h2><button className="link-btn" onClick={() => go('analytics')}>View All →</button></div>
           {loading ? <p className="muted" role="status">Loading <DotsLoader label="" /></p>
-            : analyticsError ? <p className="error" role="alert">Recent clicks could not be loaded.</p>
+            : analyticsError ? <button className="btn-ghost small-btn" onClick={retry}><RefreshCw size={14} /> Retry</button>
             : recent.length ? <ul className="recent">
             {recent.map(([where, when, color, glyph], idx) => (
               <li key={`${where}-${when}-${idx}`}><span className="browser-dot" style={{ color }}>{glyph}</span><span>{where}</span><span className="muted small right">{when}</span></li>

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { motion } from 'motion/react'
-import { BarChart3, Link2, MousePointerClick, Share2, TrendingUp, Zap, MonitorSmartphone, Globe, Clock3, ArrowUpRight, ArrowDownRight } from 'lucide-react'
+import { BarChart3, Link2, MousePointerClick, RefreshCw, Share2, TrendingUp, Zap, MonitorSmartphone, Globe, Clock3, ArrowUpRight, ArrowDownRight } from 'lucide-react'
 import { TrendChart } from '../../components/TrendChart.jsx'
 import { PageSkeleton } from '../../components/Loaders.jsx'
 import { useAnalytics } from '../../hooks/useAnalytics.js'
@@ -23,9 +23,9 @@ function BreakdownCard({ title, icon: Icon, rows, empty }) {
   )
 }
 
-function AnalyticsPage({ links }) {
-  const [range, setRange] = useState('7D')
-  const { data: a, error, loading } = useAnalytics(range, links)
+function AnalyticsPage({ defaultRange = '7D', links }) {
+  const [range, setRange] = useState(defaultRange)
+  const { data: a, error, loading, retry } = useAnalytics(range, links)
   const total = links.reduce((s, l) => s + l.clicks, 0)
   const days = parseInt(range)
 
@@ -34,7 +34,7 @@ function AnalyticsPage({ links }) {
     <section className="card page-loading">
       <h1>Analytics</h1>
       <p className="error" role="alert">Could not load analytics. {error}</p>
-      <button className="btn-ghost" onClick={() => window.location.reload()}>Try again</button>
+      <button className="btn-ghost" onClick={retry}><RefreshCw size={15} /> Try again</button>
     </section>
   )
 

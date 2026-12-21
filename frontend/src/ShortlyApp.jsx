@@ -24,6 +24,7 @@ export default function ShortlyApp() {
   const [page, setPage] = useState('dashboard')
   const [prevPage, setPrevPage] = useState('dashboard')
   const [theme, setTheme] = useState('dark')
+  const [defaultRange, setDefaultRange] = useState('7D')
   const [links, setLinks] = useState([])
   const [toast, setToast] = useState('')
   const [globalSearch, setGlobalSearch] = useState('')
@@ -75,7 +76,24 @@ export default function ShortlyApp() {
     return () => { active = false }
   }, [])
 
-  useEffect(() => { document.documentElement.dataset.theme = theme }, [theme])
+  useEffect(() => {
+    try {
+      const savedTheme = window.localStorage.getItem('shortly-theme')
+      if (savedTheme === 'light' || savedTheme === 'dark') setTheme(savedTheme)
+      const savedRange = window.localStorage.getItem('shortly-range')
+      if (savedRange === '7D' || savedRange === '14D' || savedRange === '30D') setDefaultRange(savedRange)
+    } catch { /* ignore */ }
+  }, [])
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme
+    try { window.localStorage.setItem('shortly-theme', theme) } catch { /* ignore */ }
+  }, [theme])
+
+  const updateDefaultRange = next => {
+    setDefaultRange(next)
+    try { window.localStorage.setItem('shortly-range', next) } catch { /* ignore */ }
+  }
 
   useEffect(() => {
     if (!toast) return
@@ -161,11 +179,11 @@ export default function ShortlyApp() {
             <main id="main-content" tabIndex={-1} key={page} className="content css-fade-up">
               <PageBoundary>
                 <Suspense fallback={<PageSkeleton />}>
-                  {page === 'dashboard' && <DashboardPage links={links} go={go} copy={copy} shortUrl={shortUrl} />}
+                  {page === 'dashboard' && <DashboardPage user={user} defaultRange={defaultRange} links={links} go={go} copy={copy} shortUrl={shortUrl} />}
                   {page === 'create' && <CreateLinkPage links={links} setLinks={setLinks} copy={copy} shortUrl={shortUrl} go={go} goBack={goBack} />}
                   {page === 'manage' && <ManageLinksPage links={links} setLinks={setLinks} query={globalSearch} setQuery={setGlobalSearch} copy={copy} shortUrl={shortUrl} setToast={setToast} go={go} />}
-                  {page === 'analytics' && <AnalyticsPage links={links} />}
-                  {page === 'settings' && <SettingsPage setToast={setToast} theme={theme} setTheme={setTheme} links={links}
+                  {page === 'analytics' && <AnalyticsPage defaultRange={defaultRange} links={links} />}
+                  {page === 'settings' && <SettingsPage setToast={setToast} theme={theme} setTheme={setTheme} defaultRange={defaultRange} setDefaultRange={updateDefaultRange} links={links}
                     user={user} setUser={setUser}
                     section={settingsSection} setSection={setSettingsSection}
                     onDeleteAccount={handleDeleteAccount} goBack={goBack} />}
