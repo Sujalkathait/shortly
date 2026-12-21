@@ -54,11 +54,20 @@ export function createSqliteAdapter(path) {
       expires_at TEXT NOT NULL,
       used_at TEXT
     );
+    CREATE TABLE IF NOT EXISTS webhooks (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      url TEXT NOT NULL,
+      secret TEXT NOT NULL,
+      events TEXT NOT NULL DEFAULT 'link.created,click.recorded',
+      created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
     CREATE INDEX IF NOT EXISTS idx_links_user ON links(user_id);
     CREATE INDEX IF NOT EXISTS idx_links_user_created ON links(user_id, created_at DESC);
     CREATE INDEX IF NOT EXISTS idx_clicks_link_time ON clicks(link_id, created_at);
     CREATE INDEX IF NOT EXISTS idx_sessions_user ON sessions(user_id);
     CREATE INDEX IF NOT EXISTS idx_sessions_expires ON sessions(expires_at);
+    CREATE INDEX IF NOT EXISTS idx_webhooks_user ON webhooks(user_id);
   `)
   return {
     kind: 'sqlite',

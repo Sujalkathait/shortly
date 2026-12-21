@@ -190,3 +190,35 @@ test('security guards block SSRF, traversal, deep GraphQL, CSV injection, and se
   assert.match(String(csv.data), /"'=cmd\|calc"/)
   assert.match(String(csv.data), /"'\+danger"/)
 })
+
+test('webhooks CRUD works, hides secret on list, and blocks SSRF targets', async () => {
+  const signup = await call('/api/auth/signup', {
+    method: 'POST',
+    body: { name: 'Hook User', email: 'hook@example.com', password: 'password123' },
+  })
+  const token = signup.data.token
+
+  const ssrf = await call('/api/webhooks', {
+    method: 'POST',
+    token,
+    body: { url: 'http://127.0.0.1:8080/hook' },
+  })
+  assert.equal(ssrf.status, 400)
+
+  const created = await call('/api/webhooks', {
+    method: 'POST',
+    token,
+    body: { url: 'https://example.com/webhook', events: ['link.created', 'click.recorded'] },
+  })
+  assert.equal(created.status, 201)
+  assert.ok(created.data.secret.startsWith('whsec_'))
+
+  const listed = await call('/api/webhooks', { token })
+  assert.equal(listed.status, 200)
+  assert.equal(listed.data.webhooks.length, 1)
+  assert.equal(listed.data.webhooks[0].secret, undefined)
+
+  const removed = await call(`/api/webhooks/${created.data.webhook.id}`, { method: 'DELETE', token })
+  assert.equal(removed.status, 200)
+  assert.equal((await call('/api/webhooks', { token })).data.webhooks.length, 0)
+})

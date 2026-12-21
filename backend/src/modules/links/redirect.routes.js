@@ -13,7 +13,7 @@ const isSafeRedirectUrl = raw => {
 }
 
 /** Short-link redirect handler using cache-aside lookup and click recording. */
-export function createRedirectRoutes({ linkRepo, clickRepo, cache }) {
+export function createRedirectRoutes({ linkRepo, clickRepo, cache, webhookService }) {
   return async function handleRedirect(req, res, code) {
     const cacheKey = `link:${code.toLowerCase()}`
     let link = await cache.get(cacheKey)
@@ -32,12 +32,21 @@ export function createRedirectRoutes({ linkRepo, clickRepo, cache }) {
 
     if (link.tracking) {
       const { browser, os } = parseUserAgent(req.headers['user-agent'])
+      const referrer = req.headers.referer || null
       await clickRepo.record({
         linkId: link.id,
         browser,
         os,
-        referrer: req.headers.referer || null,
+        referrer,
       })
+      webhookService?.emit(link.user_id, 'click.recorded', {
+        linkId: link.id,
+        code: link.code,
+        title: link.title,
+        browser,
+        os,
+        referrer,
+      }).catch(() => {})
     }
 
     if (link.preview) {

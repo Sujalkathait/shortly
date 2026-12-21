@@ -41,6 +41,14 @@ const PG_SCHEMA = `
     expires_at TIMESTAMPTZ NOT NULL,
     used_at TIMESTAMPTZ
   );
+  CREATE TABLE IF NOT EXISTS shortly_webhooks (
+    id SERIAL PRIMARY KEY,
+    user_id INTEGER NOT NULL REFERENCES shortly_users(id) ON DELETE CASCADE,
+    url TEXT NOT NULL,
+    secret TEXT NOT NULL,
+    events TEXT NOT NULL DEFAULT 'link.created,click.recorded',
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+  );
   CREATE INDEX IF NOT EXISTS idx_shortly_links_user ON shortly_links(user_id);
   CREATE INDEX IF NOT EXISTS idx_shortly_links_user_created ON shortly_links(user_id, created_at DESC);
   CREATE INDEX IF NOT EXISTS idx_shortly_links_code_lower ON shortly_links(lower(code));
@@ -48,11 +56,12 @@ const PG_SCHEMA = `
   CREATE INDEX IF NOT EXISTS idx_shortly_clicks_link_time ON shortly_clicks(link_id, created_at);
   CREATE INDEX IF NOT EXISTS idx_shortly_sessions_user ON shortly_sessions(user_id);
   CREATE INDEX IF NOT EXISTS idx_shortly_sessions_expires ON shortly_sessions(expires_at);
+  CREATE INDEX IF NOT EXISTS idx_shortly_webhooks_user ON shortly_webhooks(user_id);
 `
 
 function toPostgres(sql, params) {
   let out = sql
-    .replace(/\b(FROM|JOIN|INTO|UPDATE)\s+(users|sessions|links|clicks|reset_tokens)\b/g, '$1 shortly_$2')
+    .replace(/\b(FROM|JOIN|INTO|UPDATE)\s+(users|sessions|links|clicks|reset_tokens|webhooks)\b/g, '$1 shortly_$2')
     .replace(/datetime\('now',\s*'([+-][^']+)'\)/g, "now() + interval '$1'")
     .replace(/datetime\('now',\s*\?,\s*\?\)/g, 'now() + ?::interval + ?::interval')
     .replace(/datetime\('now',\s*\?\)/g, 'now() + ?::interval')
@@ -63,11 +72,11 @@ function toPostgres(sql, params) {
   let i = 0
   out = out.replace(/\?/g, () => `$${++i}`)
   const fixed = params.map(p => p)
-  if (/UPDATE users SET tracking/.test(out)) {
+  if (/UPDATE shortly_users SET tracking/.test(out)) {
     fixed[0] = !!fixed[0]
     fixed[1] = !!fixed[1]
   }
-  if (/^\s*INSERT INTO shortly_(users|links|sessions|clicks|reset_tokens)\b/i.test(out) && !/RETURNING/i.test(out)) {
+  if (/^\s*INSERT INTO shortly_(users|links|sessions|clicks|reset_tokens|webhooks)\b/i.test(out) && !/RETURNING/i.test(out)) {
     out += ' RETURNING id'
   }
   return { sql: out, params: fixed }

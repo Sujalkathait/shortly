@@ -3,7 +3,7 @@ import { randomCode } from '../../shared/crypto.js'
 import { assertValidAlias, assertValidHttpUrl, safeCsvCell, titleFromUrl } from '../../shared/validate.js'
 
 /** Application service for shortening, listing, deleting, and exporting links. */
-export function createLinksService({ linkRepo, cache }) {
+export function createLinksService({ linkRepo, cache, webhookService }) {
   return {
     listForUser: userId => linkRepo.listForUser(userId),
 
@@ -21,13 +21,21 @@ export function createLinksService({ linkRepo, cache }) {
         do { code = randomCode() } while (await linkRepo.findByCode(code))
       }
 
-      return linkRepo.create({
+      const created = await linkRepo.create({
         userId,
         title: title ? String(title).slice(0, 80) : titleFromUrl(target.href),
         url: target.href,
         code,
         label: label ? String(label).slice(0, 40) : 'General',
       })
+      webhookService?.emit(userId, 'link.created', {
+        id: created.id,
+        title: created.title,
+        code: created.code,
+        url: created.url,
+        label: created.label,
+      }).catch(() => {})
+      return created
     },
 
     async deleteLink(userId, linkId) {

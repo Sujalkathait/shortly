@@ -17,6 +17,9 @@ import { createRedirectRoutes } from './modules/links/redirect.routes.js'
 import { createClickRepository } from './modules/analytics/click.repository.js'
 import { createAnalyticsService } from './modules/analytics/analytics.service.js'
 import { createAnalyticsRoutes } from './modules/analytics/analytics.routes.js'
+import { createWebhookRepository } from './modules/webhooks/webhook.repository.js'
+import { createWebhookService } from './modules/webhooks/webhook.service.js'
+import { createWebhookRoutes } from './modules/webhooks/webhook.routes.js'
 import { createGraphqlHandler } from './modules/graphql/graphql.handler.js'
 
 /**
@@ -32,14 +35,16 @@ export function createApp({ dbPath, cache: customCache } = {}) {
   const authRepo = createAuthRepository(db)
   const linkRepo = createLinkRepository(db, config.baseUrl)
   const clickRepo = createClickRepository(db)
+  const webhookRepo = createWebhookRepository(db)
 
+  const webhookService = createWebhookService({ webhookRepo })
   const authService = createAuthService({
     userRepo,
     authRepo,
     isProduction: config.isProduction,
   })
   const accountService = createAccountService({ userRepo, authRepo, linkRepo, cache })
-  const linksService = createLinksService({ linkRepo, cache })
+  const linksService = createLinksService({ linkRepo, cache, webhookService })
   const analyticsService = createAnalyticsService({ linkRepo, clickRepo })
 
   const handler = createRouter({
@@ -53,8 +58,9 @@ export function createApp({ dbPath, cache: customCache } = {}) {
       createAccountRoutes({ accountService }),
       createLinksRoutes({ linksService }),
       createAnalyticsRoutes({ analyticsService }),
+      createWebhookRoutes({ webhookService }),
     ],
-    redirectRoutes: createRedirectRoutes({ linkRepo, clickRepo, cache }),
+    redirectRoutes: createRedirectRoutes({ linkRepo, clickRepo, cache, webhookService }),
     graphqlHandler: createGraphqlHandler({ authService, accountService, linksService, analyticsService }),
   })
 
