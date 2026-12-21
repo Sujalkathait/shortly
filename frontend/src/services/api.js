@@ -87,7 +87,4 @@ export const api = {
   createLink: payload => request('/api/links', { method: 'POST', body: payload }),
   deleteLink: id => request(`/api/links/${id}`, { method: 'DELETE' }),
   analytics: days => request(`/api/analytics?days=${days}&tz=${-new Date().getTimezoneOffset()}`),
-  webhooks: () => request('/api/webhooks'),
-  createWebhook: payload => request('/api/webhooks', { method: 'POST', body: payload }),
-  deleteWebhook: id => request(`/api/webhooks/${id}`, { method: 'DELETE' }),
 }
