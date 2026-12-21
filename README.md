@@ -1,7 +1,8 @@
 # Shortly
 
-A full-stack URL shortener with click analytics, built by **Sujal kathait**.
+A full-stack URL shortener with click analytics, built by **Sujal Kathait**.
 
+- **Live App:** https://get-shortly.vercel.app/
 - **GitHub:** https://github.com/Sujalkathait/shortly
 
 The project is split into two separate apps in one repo:
@@ -313,7 +314,8 @@ docker run --env-file backend/.env -e NODE_ENV=production -p 4000:4000 shortly-b
 
 ---
 
-## Made by Sujal
+## Made by Sujal Kathait
 
+- Live App: [get-shortly.vercel.app](https://get-shortly.vercel.app/)
 - GitHub: [@Sujalkathait](https://github.com/Sujalkathait)
 - Repository: [github.com/Sujalkathait/shortly](https://github.com/Sujalkathait/shortly)
