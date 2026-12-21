@@ -14,6 +14,6 @@
     "test": "npm test --prefix backend"
   },
   "engines": {
-    "node": ">=22.5"
+    "node": ">=22.5.0"
   }
 }

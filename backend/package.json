@@ -5,7 +5,7 @@
   "description": "Shortly API — SOLID modular Node.js REST & GraphQL backend with SQLite or Neon Postgres",
   "type": "module",
   "engines": {
-    "node": ">=22.5"
+    "node": ">=22.5.0"
   },
   "scripts": {
     "dev": "node --watch src/server.js",
