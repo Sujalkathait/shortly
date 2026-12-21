@@ -2,22 +2,26 @@ import { useEffect, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { ArrowLeft, Check, Copy, Eye, EyeOff, Lock, Mail, Settings, Trash2, Webhook, X, Download, KeyRound, MonitorSmartphone, TriangleAlert, UserRound } from 'lucide-react'
 import { timeAgo, exportLinksCsv } from '../../lib/format.js'
-import { Spinner } from '../../components/Loaders.jsx'
+import { DotsLoader, Spinner } from '../../components/Loaders.jsx'
 import { fadeUp } from '../../lib/ui.js'
 import { api } from '../../services/api.js'
 
-function SettingsPage({ setToast, theme, setTheme, links, user, setUser, section, setSection, onDeleteAccount, goBack }) {
+function SettingsPage({ setToast, theme, setTheme, defaultRange = '7D', setDefaultRange, links, user, setUser, section, setSection, onDeleteAccount, goBack }) {
   const [name, setName] = useState(user?.name || '')
   const [email, setEmail] = useState(user?.email || '')
   const [tracking, setTracking] = useState(user?.preferences?.tracking ?? true)
   const [preview, setPreview] = useState(user?.preferences?.preview ?? false)
   const [sessions, setSessions] = useState([])
+  const [sessionsLoading, setSessionsLoading] = useState(true)
   useEffect(() => {
-    api.sessions().then(({ sessions: rows }) => setSessions(rows.map(r => ({
-      id: r.id, device: r.device, current: r.current,
-      where: r.current ? 'This device' : 'Signed in',
-      when: r.current ? 'Active now' : timeAgo(r.last_seen_at),
-    })))).catch(() => {})
+    api.sessions()
+      .then(({ sessions: rows }) => setSessions(rows.map(r => ({
+        id: r.id, device: r.device, current: r.current,
+        where: r.current ? 'This device' : 'Signed in',
+        when: r.current ? 'Active now' : timeAgo(r.last_seen_at),
+      }))))
+      .catch(() => {})
+      .finally(() => setSessionsLoading(false))
   }, [])
   const saveProfile = async e => {
     e.preventDefault()
@@ -68,7 +72,9 @@ function SettingsPage({ setToast, theme, setTheme, links, user, setUser, section
               </form>
               <div className="settings-block">
                 <h3><MonitorSmartphone size={16} /> Active sessions</h3>
-                {sessions.map(s => (
+                {sessionsLoading ? <p className="muted small">Loading <DotsLoader label="" /></p>
+                  : sessions.length === 0 ? <p className="muted small">No active sessions found.</p>
+                  : sessions.map(s => (
                   <div key={s.id} className="session-row">
                     <div><strong>{s.device}</strong><p className="muted small">{s.where} · {s.when}</p></div>
                     {s.current
@@ -108,12 +114,22 @@ function SettingsPage({ setToast, theme, setTheme, links, user, setUser, section
                 </div>
               ))}
               <div className="toggle-row">
-                <div><strong>Theme</strong><p className="muted small">Applies on this device</p></div>
+                <div><strong>Theme</strong><p className="muted small">Saved on this device</p></div>
                 <div className="seg" role="group" aria-label="Theme">
                   <button type="button" className={theme === 'dark' ? 'active' : ''} onClick={() => setTheme('dark')}>Dark</button>
                   <button type="button" className={theme === 'light' ? 'active' : ''} onClick={() => setTheme('light')}>Light</button>
                 </div>
               </div>
+              {setDefaultRange && (
+                <div className="toggle-row">
+                  <div><strong>Default analytics range</strong><p className="muted small">Initial view on Dashboard and Analytics</p></div>
+                  <div className="seg" role="group" aria-label="Default analytics range">
+                    {['7D', '14D', '30D'].map(r => (
+                      <button key={r} type="button" className={defaultRange === r ? 'active' : ''} onClick={() => { setDefaultRange(r); setToast(`Default range set to ${r}`) }}>{r}</button>
+                    ))}
+                  </div>
+                </div>
+              )}
               <div className="settings-block">
                 <h3><Download size={16} /> Your data</h3>
                 <p className="muted small">Download all {links.length} links with click counts as a CSV file.</p>
@@ -264,7 +280,7 @@ function WebhooksPanel({ setToast }) {
 
       <div className="settings-block">
         <h3>Active webhooks</h3>
-        {loading ? <p className="muted small">Loading webhooks…</p>
+        {loading ? <p className="muted small">Loading <DotsLoader label="" /></p>
           : hooks.length === 0 ? <p className="muted small">No webhooks configured yet.</p>
             : hooks.map(h => (
               <div key={h.id} className="session-row">

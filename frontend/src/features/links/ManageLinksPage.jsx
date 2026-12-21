@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { ChevronDown, Copy, Link2, MoreHorizontal, Plus, Search, Trash2, ExternalLink } from 'lucide-react'
 import { api } from '../../services/api.js'
@@ -6,6 +6,12 @@ import { api } from '../../services/api.js'
 function ManageLinksPage({ links, setLinks, query, setQuery, copy, shortUrl, setToast, go }) {
   const [sort, setSort] = useState('newest')
   const [menuId, setMenuId] = useState(null)
+  useEffect(() => {
+    if (!menuId) return
+    const onKey = e => { if (e.key === 'Escape') setMenuId(null) }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [menuId])
   const effectiveQ = query.trim().toLowerCase()
   const rows = useMemo(() => {
     const filtered = links.filter(l => [l.title, l.code, l.url, l.label].join(' ').toLowerCase().includes(effectiveQ))
@@ -57,17 +63,20 @@ function ManageLinksPage({ links, setLinks, query, setQuery, copy, shortUrl, set
                         <MoreHorizontal size={18} />
                       </button>
                       {menuId === l.id && (
-                        <motion.div className="menu" initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }}>
-                          <button onClick={() => { copy(shortUrl(l)); setMenuId(null) }}><Copy size={15} /> Copy link</button>
-                          <a href={l.url} target="_blank" rel="noreferrer"><ExternalLink size={15} /> Open original</a>
-                          <button className="danger" onClick={async () => {
-                            try { await api.deleteLink(l.id); setLinks(links.filter(x => x.id !== l.id)); setToast(`${l.title} link deleted`) }
-                            catch (err) { setToast(err.message) }
-                            setMenuId(null)
-                          }}>
-                            <Trash2 size={15} /> Delete
-                          </button>
-                        </motion.div>
+                        <>
+                          <button className="menu-scrim" aria-label="Close menu" onClick={() => setMenuId(null)} />
+                          <motion.div className="menu" role="menu" initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }}>
+                            <button role="menuitem" onClick={() => { copy(shortUrl(l)); setMenuId(null) }}><Copy size={15} /> Copy link</button>
+                            <a role="menuitem" href={l.url} target="_blank" rel="noreferrer"><ExternalLink size={15} /> Open original</a>
+                            <button role="menuitem" className="danger" onClick={async () => {
+                              try { await api.deleteLink(l.id); setLinks(links.filter(x => x.id !== l.id)); setToast(`${l.title} link deleted`) }
+                              catch (err) { setToast(err.message) }
+                              setMenuId(null)
+                            }}>
+                              <Trash2 size={15} /> Delete
+                            </button>
+                          </motion.div>
+                        </>
                       )}
                     </td>
                   </motion.tr>

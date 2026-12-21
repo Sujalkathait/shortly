@@ -981,3 +981,46 @@ button:not(:disabled):active { filter: brightness(.92); }
   content-visibility: auto;
   contain-intrinsic-size: 0 260px;
 }
+
+/* ---------- Subtle Modern Surface Craft (0 kB extra JS, 60-30-10 compliant) ---------- */
+.auth-page {
+  background-image: radial-gradient(color-mix(in srgb, var(--border) 60%, transparent) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+.tip-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin-bottom: 1rem;
+  padding: .95rem 1.2rem;
+  border-color: var(--border);
+}
+.tip-body {
+  display: flex;
+  align-items: center;
+  gap: .85rem;
+  min-width: 0;
+}
+.tip-body p { margin: .15rem 0 0; }
+.tip-icon {
+  width: 34px;
+  height: 34px;
+  flex: none;
+  border-radius: 9px;
+  display: grid;
+  place-items: center;
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+}
+.inline-error {
+  display: grid;
+  justify-items: start;
+  gap: .6rem;
+  padding: .75rem 0;
+}
+@media (max-width: 560px) {
+  .tip-banner .btn-ghost { width: 100%; min-height: 42px; }
+}
