@@ -562,6 +562,196 @@ input:focus,select:focus,textarea:focus{outline-color:var(--accent)}
 .back-btn:hover{color:var(--text);background:var(--surface-hover)}
 .auth-footer{max-width:1180px;margin:3rem auto 0;padding-top:1.25rem;border-top:1px solid var(--border-soft);text-align:center}
 
+/* ---------- Consistent Button Dimensions & Touch Targets (Desktop · Tablet · Mobile · iOS) ---------- */
+button, a {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.btn-primary,
+.btn-ghost,
+.btn-outline,
+.btn-danger {
+  min-height: 44px;
+  padding: 0 18px;
+  font-size: 14px;
+  line-height: 1.2;
+  border-radius: 9px;
+  white-space: nowrap;
+}
+
+.btn-primary.big {
+  width: 100%;
+  min-height: 48px;
+  padding: 0 22px;
+  font-size: 15px;
+}
+
+.btn-ghost.small-btn {
+  min-height: 36px;
+  padding: 0 14px;
+  font-size: 13px;
+}
+
+.icon-btn {
+  width: 40px;
+  height: 40px;
+  min-width: 40px;
+  min-height: 40px;
+  border-radius: 9px;
+}
+
+.eye {
+  width: 36px;
+  height: 36px;
+  min-width: 36px;
+  min-height: 36px;
+  border-radius: 7px;
+}
+
+.back-btn {
+  min-height: 40px;
+  padding: 6px 12px;
+  font-size: 14px;
+}
+
+.nav-item {
+  min-height: 44px;
+  padding: 0 14px;
+  display: flex;
+  align-items: center;
+}
+
+.settings-nav button {
+  min-height: 44px;
+  padding: 0 14px;
+}
+
+.seg button {
+  min-height: 36px;
+  padding: 0 14px;
+  font-size: 13px;
+}
+
+.switch {
+  width: 48px;
+  height: 28px;
+  min-width: 48px;
+  padding: 3px;
+  align-items: center;
+}
+
+.switch span {
+  width: 22px;
+  height: 22px;
+}
+
+.code {
+  min-height: 36px;
+  padding: 0 10px;
+}
+
+.user-chip {
+  min-height: 44px;
+  padding: 4px 10px;
+}
+
+.menu button,
+.menu a {
+  min-height: 42px;
+  padding: 0 12px;
+  font-size: 14px;
+}
+
+/* Tablet & Mobile (iOS / Android) */
+@media (max-width: 860px) {
+  .field input,
+  .search input,
+  .select-wrap select,
+  .created-row input {
+    font-size: 16px; /* prevents iOS Safari auto-zoom on focus */
+  }
+
+  .icon-btn {
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .eye {
+    width: 40px;
+    height: 40px;
+    min-width: 40px;
+    min-height: 40px;
+  }
+
+  .btn-ghost.small-btn,
+  .seg button,
+  .code,
+  .back-btn {
+    min-height: 42px;
+  }
+
+  .mobile-nav button {
+    min-height: 52px;
+    padding: 6px 4px;
+  }
+}
+
+/* Small phones (<= 560px) */
+@media (max-width: 560px) {
+  .auth-top .btn-outline {
+    min-height: 40px;
+    padding: 0 12px;
+    font-size: 13px;
+  }
+
+  .card-head.wrap .btn-primary,
+  .create-card .btn-primary,
+  .settings-save,
+  .danger-card .btn-danger,
+  .quick button {
+    width: 100%;
+    min-height: 46px;
+  }
+
+  .created-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  .created-row input {
+    grid-column: 1 / -1;
+    width: 100%;
+    min-height: 46px;
+  }
+
+  .created-row .btn-primary,
+  .created-row .btn-ghost {
+    width: 100%;
+    min-height: 44px;
+  }
+
+  .delete-actions button {
+    width: 100%;
+    min-height: 46px;
+  }
+
+  .settings-nav {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .settings-nav button {
+    justify-content: center;
+    padding: 0 10px;
+    font-size: 13px;
+  }
+}
+
 /* Shared spacing and interaction styles */
 :root {
   --space-1: .25rem;
