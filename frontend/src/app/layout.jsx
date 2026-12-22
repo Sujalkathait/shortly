@@ -1,21 +1,36 @@
 import './globals.css'
 
+const SITE_TITLE = 'Shortly — URL Shortener & Click Analytics'
+const SITE_DESCRIPTION =
+  'Create clean short links, custom aliases, and track real clicks by browser, device, referrer, and time.'
+
 export const metadata = {
   metadataBase: new URL('https://get-shortly.vercel.app'),
-  title: 'Shortly — URL Shortener & Click Analytics',
-  description: 'Create clean short links, custom aliases, and track real clicks by browser, device, referrer, and time.',
+  title: SITE_TITLE,
+  description: SITE_DESCRIPTION,
+  applicationName: 'Shortly',
+  keywords: ['URL shortener', 'short links', 'custom alias', 'click analytics', 'link tracker', 'Shortly'],
   authors: [{ name: 'Sujal Kathait', url: 'https://github.com/Sujalkathait' }],
+  creator: 'Sujal Kathait',
+  alternates: {
+    canonical: '/',
+  },
   openGraph: {
-    title: 'Shortly — URL Shortener & Click Analytics',
-    description: 'Create clean short links, custom aliases, and track real clicks.',
+    title: SITE_TITLE,
+    description: SITE_DESCRIPTION,
     url: 'https://get-shortly.vercel.app',
     siteName: 'Shortly',
+    locale: 'en_US',
     type: 'website',
   },
   twitter: {
-    card: 'summary',
-    title: 'Shortly — URL Shortener & Click Analytics',
-    description: 'Create clean short links, custom aliases, and track real clicks.',
+    card: 'summary_large_image',
+    title: SITE_TITLE,
+    description: SITE_DESCRIPTION,
+  },
+  icons: {
+    icon: [{ url: '/icon.svg', type: 'image/svg+xml' }],
+    apple: [{ url: '/apple-icon', sizes: '180x180', type: 'image/png' }],
   },
   robots: {
     index: true,

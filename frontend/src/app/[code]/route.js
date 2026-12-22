@@ -2,7 +2,16 @@ import { proxyToBackend } from '@/lib/backendProxy'
 
 export const dynamic = 'force-dynamic'
 
-const SKIP_PATHS = new Set(['favicon.ico', 'robots.txt', 'sitemap.xml', '_next'])
+const SKIP_PATHS = new Set([
+  'favicon.ico',
+  'robots.txt',
+  'sitemap.xml',
+  'manifest.webmanifest',
+  'opengraph-image',
+  'twitter-image',
+  'apple-icon',
+  '_next',
+])
 
 export async function GET(req, { params }) {
   const { code } = await params

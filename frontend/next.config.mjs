@@ -45,7 +45,7 @@ const nextConfig = {
         ],
       },
       {
-        source: '/icon.svg',
+        source: '/(icon\\.svg|opengraph-image|twitter-image|apple-icon|manifest\\.webmanifest)',
         headers: [
           { key: 'Cache-Control', value: 'public, max-age=86400, stale-while-revalidate=604800' },
         ],
