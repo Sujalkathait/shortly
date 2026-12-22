@@ -1,9 +1,9 @@
-import { useState } from 'react'
-import { motion } from 'motion/react'
+import { useRef, useState } from 'react'
 import { BarChart3, CalendarDays, ChevronDown, Copy, Link2, Lock, MousePointerClick, Plus, RefreshCw, Sparkles, TrendingUp, Zap } from 'lucide-react'
 import { TrendChart } from '../../components/TrendChart.jsx'
 import { ChartSkeleton, DotsLoader } from '../../components/Loaders.jsx'
 import { useAnalytics } from '../../hooks/useAnalytics.js'
+import { useGsapDashboardMotion } from '../../lib/gsap.js'
 import { timeAgo } from '../../lib/format.js'
 
 function getGreeting(name) {
@@ -14,6 +14,7 @@ function getGreeting(name) {
 }
 
 function DashboardPage({ user, defaultRange = '7D', links, go, copy, shortUrl }) {
+  const rootRef = useRef(null)
   const [range, setRange] = useState(defaultRange)
   const { data: analytics, error: analyticsError, loading, retry } = useAnalytics(range, links)
   const totalClicks = links.reduce((s, l) => s + l.clicks, 0)
@@ -27,7 +28,8 @@ function DashboardPage({ user, defaultRange = '7D', links, go, copy, shortUrl })
   ]
   const recent = analytics?.recentClicks?.slice(0, 3).map(c => [`${c.browser} · ${c.os}`, timeAgo(c.created_at), 'var(--accent)', '●']) || []
 
-  // Contextual recommendation based on user activity
+  useGsapDashboardMotion(rootRef, [links.length, loading])
+
   const tip = links.length === 0
     ? {
         title: 'Create your first short link',
@@ -50,7 +52,7 @@ function DashboardPage({ user, defaultRange = '7D', links, go, copy, shortUrl })
         }
 
   return (
-    <>
+    <div ref={rootRef}>
       <div className="page-head">
         <div>
           <h1>{getGreeting(user?.name)}</h1>
@@ -75,8 +77,8 @@ function DashboardPage({ user, defaultRange = '7D', links, go, copy, shortUrl })
       </section>
 
       <div className="stats">
-        {stats.map((s, i) => (
-          <motion.article key={s.label} className="card stat" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: .25, delay: i * .04 }}>
+        {stats.map(s => (
+          <article key={s.label} data-gsap="card" className="card stat">
             <div className="stat-body">
               <p className="stat-label"><s.icon size={14} /> {s.label}</p>
               <p className="stat-value">{s.value}</p>
@@ -88,7 +90,7 @@ function DashboardPage({ user, defaultRange = '7D', links, go, copy, shortUrl })
                 </svg>
               )}
             </div>
-          </motion.article>
+          </article>
         ))}
       </div>
 
@@ -116,7 +118,7 @@ function DashboardPage({ user, defaultRange = '7D', links, go, copy, shortUrl })
           {links.length ? <ul className="top-list">
             {[...links].sort((a, b) => b.clicks - a.clicks).slice(0, 5).map(l => (
               <li key={l.id}><span className="top-name">{l.title}</span>
-                <span className="bar-track"><motion.span className="bar" initial={{ width: 0 }} animate={{ width: `${(l.clicks / (most?.clicks || 1)) * 100}%` }} transition={{ duration: .55, ease: 'easeOut' }} /></span>
+                <span className="bar-track"><span data-gsap="bar-x" className="bar" style={{ width: `${(l.clicks / (most?.clicks || 1)) * 100}%` }} /></span>
                 <strong>{l.clicks}</strong></li>
             ))}
           </ul> : <p className="muted">Create a link to see its performance here.</p>}
@@ -147,7 +149,7 @@ function DashboardPage({ user, defaultRange = '7D', links, go, copy, shortUrl })
           {most ? <LinkPreview link={most} /> : <p className="muted">Your first link will appear here.</p>}
         </section>
       </div>
-    </>
+    </div>
   )
 }
 

@@ -254,7 +254,7 @@ tbody tr:hover{background:rgba(45,212,191,.05)}
 .toggle-row{display:flex;justify-content:space-between;align-items:center;gap:1rem;padding:1rem 0;border-bottom:1px solid var(--border-soft)}
 .toggle-row p{margin:.25rem 0 0}
 .switch{width:46px;height:26px;flex:none;border-radius:999px;background:var(--border);padding:3px;display:flex;justify-content:flex-start}
-.switch.on{background:var(--blue-2);justify-content:flex-end}
+.switch.on{background:var(--blue-2)}
 .switch span{width:20px;height:20px;border-radius:50%;background:#fff}
 .strength{display:flex;align-items:center;gap:.6rem;margin-top:.5rem;font-size:.82rem;color:var(--muted);font-weight:500}
 .strength-track{flex:1;height:5px;border-radius:3px;background:var(--border-soft);overflow:hidden}
@@ -641,11 +641,17 @@ button, a {
   min-width: 48px;
   padding: 3px;
   align-items: center;
+  position: relative;
+  transition: background .18s ease;
 }
 
 .switch span {
   width: 22px;
   height: 22px;
+  transition: transform .18s ease;
+}
+.switch.on span {
+  transform: translateX(20px);
 }
 
 .code {

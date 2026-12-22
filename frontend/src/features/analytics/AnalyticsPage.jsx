@@ -1,9 +1,9 @@
-import { useState } from 'react'
-import { motion } from 'motion/react'
+import { useRef, useState } from 'react'
 import { BarChart3, Link2, MousePointerClick, RefreshCw, Share2, TrendingUp, Zap, MonitorSmartphone, Globe, Clock3, ArrowUpRight, ArrowDownRight } from 'lucide-react'
 import { TrendChart } from '../../components/TrendChart.jsx'
 import { PageSkeleton } from '../../components/Loaders.jsx'
 import { useAnalytics } from '../../hooks/useAnalytics.js'
+import { useGsapDashboardMotion } from '../../lib/gsap.js'
 import { timeAgo } from '../../lib/format.js'
 
 function BreakdownCard({ title, icon: Icon, rows, empty }) {
@@ -14,7 +14,7 @@ function BreakdownCard({ title, icon: Icon, rows, empty }) {
         <ul className="top-list">
           {rows.slice(0, 5).map(r => (
             <li key={r.name}><span className="top-name wide">{r.name}</span>
-              <span className="bar-track"><motion.span className="bar" initial={{ width: 0 }} animate={{ width: `${Math.max(r.percent, 3)}%` }} transition={{ duration: .7 }} /></span>
+              <span className="bar-track"><span data-gsap="bar-x" className="bar" style={{ width: `${Math.max(r.percent, 3)}%` }} /></span>
               <strong>{r.clicks}</strong><span className="muted pct">{r.percent}%</span></li>
           ))}
         </ul>
@@ -24,10 +24,13 @@ function BreakdownCard({ title, icon: Icon, rows, empty }) {
 }
 
 function AnalyticsPage({ defaultRange = '7D', links }) {
+  const rootRef = useRef(null)
   const [range, setRange] = useState(defaultRange)
   const { data: a, error, loading, retry } = useAnalytics(range, links)
   const total = links.reduce((s, l) => s + l.clicks, 0)
   const days = parseInt(range)
+
+  useGsapDashboardMotion(rootRef, [range, loading, a?.clicksInRange])
 
   if (loading) return <PageSkeleton />
   if (error || !a) return (
@@ -51,7 +54,7 @@ function AnalyticsPage({ defaultRange = '7D', links }) {
     { icon: Zap, label: 'Top link', value: most?.title || '—', sub: most ? `${most.clicks} clicks · ${total ? Math.round((most.clicks / total) * 100) : 0}% of all clicks` : 'No links yet' },
   ]
   return (
-    <>
+    <div ref={rootRef}>
       <div className="page-head">
         <div><h1>Analytics</h1><p className="muted">{total} total clicks across {links.length} links</p></div>
         <div className="seg" role="group" aria-label="Analytics range">
@@ -60,14 +63,14 @@ function AnalyticsPage({ defaultRange = '7D', links }) {
       </div>
 
       <div className="stats">
-        {kpis.map((k, i) => (
-          <motion.article key={k.label} className="card stat" initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * .06 }}>
+        {kpis.map(k => (
+          <article key={k.label} data-gsap="card" className="card stat">
             <div className="stat-body">
               <p className="stat-label"><k.icon size={14} /> {k.label}</p>
               <p className="stat-value">{k.value}</p>
               <p className="delta">{k.sub}</p>
             </div>
-          </motion.article>
+          </article>
         ))}
       </div>
 
@@ -83,9 +86,8 @@ function AnalyticsPage({ defaultRange = '7D', links }) {
           <div className="hour-bars" role="img" aria-label={`Clicks by hour, peak at ${hourLabel(peakHour.hour)}`}>
             {a.hourly.map(h => (
               <span key={h.hour} className="hour-col" title={`${hourLabel(h.hour)}: ${h.clicks} clicks`}>
-                <motion.span className={`hour-bar ${h.hour === peakHour.hour && peakHour.clicks > 0 ? 'peak' : ''}`}
-                  initial={{ height: 2 }} animate={{ height: `${Math.max(6, (h.clicks / Math.max(peakHour.clicks, 1)) * 100)}%` }}
-                  transition={{ duration: .6, delay: h.hour * .015 }} />
+                <span data-gsap="bar-y" className={`hour-bar ${h.hour === peakHour.hour && peakHour.clicks > 0 ? 'peak' : ''}`}
+                  style={{ height: `${Math.max(6, (h.clicks / Math.max(peakHour.clicks, 1)) * 100)}%` }} />
               </span>
             ))}
           </div>
@@ -96,7 +98,7 @@ function AnalyticsPage({ defaultRange = '7D', links }) {
               const max = Math.max(...a.weekday.map(w => w.clicks), 1)
               return (
                 <div key={d} className="weekday" title={`${d}: ${clicks} clicks`}>
-                  <span className="weekday-bar"><motion.span initial={{ height: 2 }} animate={{ height: `${Math.max(8, (clicks / max) * 100)}%` }} transition={{ duration: .6 }} /></span>
+                  <span className="weekday-bar"><span data-gsap="bar-y" style={{ height: `${Math.max(8, (clicks / max) * 100)}%` }} /></span>
                   <small>{d}</small><strong>{clicks}</strong>
                 </div>
               )
@@ -118,7 +120,7 @@ function AnalyticsPage({ defaultRange = '7D', links }) {
             <ul className="top-list">
               {topLinks.map(l => (
                 <li key={l.id}><span className="top-name">{l.title}<small className="muted mono"> /{l.code}</small></span>
-                  <span className="bar-track"><motion.span className="bar" initial={{ width: 0 }} animate={{ width: `${total ? Math.max((l.clicks / total) * 100, 3) : 0}%` }} transition={{ duration: .7 }} /></span>
+                  <span className="bar-track"><span data-gsap="bar-x" className="bar" style={{ width: `${total ? Math.max((l.clicks / total) * 100, 3) : 0}%` }} /></span>
                   <strong>{l.clicks}</strong><span className="muted pct">{total ? Math.round((l.clicks / total) * 100) : 0}%</span></li>
               ))}
             </ul>
@@ -140,7 +142,7 @@ function AnalyticsPage({ defaultRange = '7D', links }) {
           ) : <p className="muted small">No clicks yet — share a link to start tracking.</p>}
         </section>
       </div>
-    </>
+    </div>
   )
 }
 

@@ -1,9 +1,8 @@
-import { useEffect, useState } from 'react'
-import { AnimatePresence, motion } from 'motion/react'
+import { useEffect, useRef, useState } from 'react'
 import { ArrowLeft, Check, Eye, EyeOff, Lock, Mail, Settings, Trash2, X, Download, KeyRound, MonitorSmartphone, TriangleAlert, UserRound } from 'lucide-react'
 import { timeAgo, exportLinksCsv } from '../../lib/format.js'
 import { DotsLoader, Spinner } from '../../components/Loaders.jsx'
-import { fadeUp } from '../../lib/ui.js'
+import { useGsapScope } from '../../lib/gsap.js'
 import { api } from '../../services/api.js'
 
 function SettingsPage({ setToast, theme, setTheme, defaultRange = '7D', setDefaultRange, links, user, setUser, section, setSection, onDeleteAccount, goBack }) {
@@ -41,6 +40,10 @@ function SettingsPage({ setToast, theme, setTheme, defaultRange = '7D', setDefau
     ['profile', UserRound, 'Profile'], ['password', KeyRound, 'Password'],
     ['preferences', Settings, 'Preferences'], ['danger', TriangleAlert, 'Delete account'],
   ]
+  const panelRef = useRef(null)
+  useGsapScope(panelRef, gsap => {
+    gsap.fromTo(panelRef.current, { y: 10, opacity: 0 }, { y: 0, opacity: 1, duration: 0.24, ease: 'power2.out', clearProps: 'transform,opacity' })
+  }, [section])
   return (
     <div className="settings-layout">
       <div>
@@ -59,8 +62,7 @@ function SettingsPage({ setToast, theme, setTheme, defaultRange = '7D', setDefau
         </nav>
       </div>
 
-      <AnimatePresence mode="wait">
-        <motion.div key={section} {...fadeUp} transition={{ duration: .22 }}>
+      <div ref={panelRef} key={section}>
           {section === 'profile' && (
             <section className="card settings">
               <h2>Profile</h2>
@@ -106,7 +108,7 @@ function SettingsPage({ setToast, theme, setTheme, defaultRange = '7D', setDefau
                 <div key={t} className="toggle-row">
                   <div><strong>{t}</strong><p className="muted small">{d}</p></div>
                   <button type="button" role="switch" aria-checked={v} aria-label={t} className={`switch ${v ? 'on' : ''}`} onClick={() => set(!v)}>
-                    <motion.span layout transition={{ type: 'spring', stiffness: 500, damping: 32 }} />
+                    <span />
                   </button>
                 </div>
               ))}
@@ -138,8 +140,7 @@ function SettingsPage({ setToast, theme, setTheme, defaultRange = '7D', setDefau
           )}
 
           {section === 'danger' && <DeleteAccount links={links} onDeleteAccount={onDeleteAccount} />}
-        </motion.div>
-      </AnimatePresence>
+      </div>
     </div>
   )
 }
@@ -223,12 +224,10 @@ function DeleteAccount({ links, onDeleteAccount }) {
       <p className="muted small">Want a copy first? Export your links from Preferences before deleting.</p>
       <button className="btn-danger" onClick={() => setOpen(true)}><Trash2 size={15} /> Delete my account</button>
 
-      <AnimatePresence>
-        {open && (
-          <motion.div className="overlay" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={close}>
-            <motion.div className="share-modal delete-modal" role="alertdialog" aria-modal="true" aria-labelledby="delete-title"
-              initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 12 }}
-              transition={{ duration: .22 }} onClick={e => e.stopPropagation()}>
+      {open && (
+        <div className="overlay css-fade-in" onClick={close}>
+          <div className="share-modal delete-modal css-fade-up" role="alertdialog" aria-modal="true" aria-labelledby="delete-title"
+            onClick={e => e.stopPropagation()}>
               <div className="card-head">
                 <h2 id="delete-title"><TriangleAlert size={18} className="danger-icon" /> Delete account?</h2>
                 <button className="icon-btn" aria-label="Cancel" onClick={close} autoFocus><X size={17} /></button>
@@ -255,10 +254,9 @@ function DeleteAccount({ links, onDeleteAccount }) {
                   {busy ? <Spinner size={15} label="Deleting" /> : <Trash2 size={15} />} {busy ? 'Deleting…' : 'Permanently delete'}
                 </button>
               </div>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+          </div>
+        </div>
+      )}
     </section>
   )
 }

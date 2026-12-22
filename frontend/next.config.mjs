@@ -28,7 +28,7 @@ const nextConfig = {
   },
   experimental: {
     inlineCss: true,
-    optimizePackageImports: ['lucide-react', 'motion'],
+    optimizePackageImports: ['lucide-react', 'gsap'],
   },
   async headers() {
     return [

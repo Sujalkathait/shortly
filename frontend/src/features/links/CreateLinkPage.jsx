@@ -1,11 +1,12 @@
-import { useState } from 'react'
-import { motion } from 'motion/react'
+import { useRef, useState } from 'react'
 import { ArrowLeft, Check, Copy, ExternalLink, Link2 } from 'lucide-react'
 import { Spinner } from '../../components/Loaders.jsx'
+import { useGsapScope } from '../../lib/gsap.js'
 import { normalizeLink } from '../../lib/format.js'
 import { api } from '../../services/api.js'
 
 function CreateLinkPage({ links, setLinks, copy, shortUrl, go, goBack }) {
+  const cardRef = useRef(null)
   const [url, setUrl] = useState('')
   const [alias, setAlias] = useState('')
   const [label, setLabel] = useState('')
@@ -43,8 +44,12 @@ function CreateLinkPage({ links, setLinks, copy, shortUrl, go, goBack }) {
     setBusy(false)
   }
 
+  useGsapScope(cardRef, gsap => {
+    gsap.fromTo(cardRef.current, { y: 12, opacity: 0 }, { y: 0, opacity: 1, duration: 0.28, ease: 'power2.out', clearProps: 'transform,opacity' })
+  }, [])
+
   return (
-    <section className="card create-card create-single">
+    <section ref={cardRef} className="card create-card create-single">
       <button type="button" className="back-btn" onClick={goBack} style={{ marginBottom: '.9rem' }}>
         <ArrowLeft size={16} /> Back
       </button>
@@ -72,10 +77,10 @@ function CreateLinkPage({ links, setLinks, copy, shortUrl, go, goBack }) {
             <button type="button" className="link-btn" onClick={() => go('manage')} style={{ marginTop: '.6rem' }}>View all links →</button>
           </div>
         )}
-        <motion.button className="btn-primary big" whileTap={{ scale: .985 }} disabled={busy}>
+        <button className="btn-primary big" disabled={busy}>
           {busy ? <Spinner size={16} label="Shortening URL" /> : <Link2 size={17} />}
           {busy ? 'Shortening…' : 'Shorten URL'}
-        </motion.button>
+        </button>
       </form>
     </section>
   )
