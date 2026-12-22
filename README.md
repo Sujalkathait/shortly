@@ -1,9 +1,24 @@
 # Shortly
 
+[![Live Demo](https://img.shields.io/badge/Live%20App-get--shortly.vercel.app-0f766e?style=for-the-badge&logo=vercel&logoColor=white)](https://get-shortly.vercel.app/)
+[![GitHub](https://img.shields.io/badge/GitHub-Sujalkathait%2Fshortly-181717?style=for-the-badge&logo=github&logoColor=white)](https://github.com/Sujalkathait/shortly)
+[![Node.js](https://img.shields.io/badge/Node.js-%3E%3D22.5-339933?style=for-the-badge&logo=nodedotjs&logoColor=white)](https://nodejs.org/)
+
 A decoupled full-stack URL shortener and real-time click analytics web application, built by **Sujal Kathait**.
 
 - **Live Website:** [https://get-shortly.vercel.app/](https://get-shortly.vercel.app/)
 - **Source Code:** [https://github.com/Sujalkathait/shortly](https://github.com/Sujalkathait/shortly)
+
+---
+
+## Tech Stack
+
+| Layer | Technologies | Purpose |
+| --- | --- | --- |
+| **Frontend** | ![Next.js](https://img.shields.io/badge/Next.js_16-000000?style=flat-square&logo=nextdotjs&logoColor=white) ![React](https://img.shields.io/badge/React_19-20232A?style=flat-square&logo=react&logoColor=61DAFB) ![GSAP](https://img.shields.io/badge/GSAP-88CE02?style=flat-square&logo=greensock&logoColor=black) ![CSS3](https://img.shields.io/badge/CSS3-1572B6?style=flat-square&logo=css&logoColor=white) | App Router UI, server-side proxy routes, OG image generation, 60-30-10 dark/light UI, Lucide icons, GSAP animations |
+| **Backend** | ![Node.js](https://img.shields.io/badge/Node.js_22+-339933?style=flat-square&logo=nodedotjs&logoColor=white) ![GraphQL](https://img.shields.io/badge/GraphQL-E10098?style=flat-square&logo=graphql&logoColor=white) ![JavaScript](https://img.shields.io/badge/ESM-F7DF1E?style=flat-square&logo=javascript&logoColor=black) | SOLID REST API (`/api/*`), GraphQL API (`/graphql`), `scrypt` + SHA-256 auth, HMAC-signed webhooks |
+| **Database & Cache** | ![SQLite](https://img.shields.io/badge/SQLite-003B57?style=flat-square&logo=sqlite&logoColor=white) ![PostgreSQL](https://img.shields.io/badge/Neon_Postgres-4169E1?style=flat-square&logo=postgresql&logoColor=white) ![Upstash](https://img.shields.io/badge/Upstash_Redis-00E9A3?style=flat-square&logo=upstash&logoColor=black) | Built-in `node:sqlite` for local dev/tests, Neon Postgres HTTP SQL in production, Upstash Redis redirect caching |
+| **Hosting & DevOps** | ![Vercel](https://img.shields.io/badge/Vercel-000000?style=flat-square&logo=vercel&logoColor=white) ![Render](https://img.shields.io/badge/Render-46E3B7?style=flat-square&logo=render&logoColor=black) ![Docker](https://img.shields.io/badge/Docker-2496ED?style=flat-square&logo=docker&logoColor=white) | Frontend deployed on Vercel, backend deployed on Render with `Dockerfile` / `render.yaml` |
 
 ---
 
