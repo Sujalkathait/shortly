@@ -55,9 +55,7 @@ function AuthPage({ theme, setTheme, onAuth }) {
           <button className="icon-btn" aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`} onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}>
             {theme === 'dark' ? <Sun size={19} /> : <Moon size={19} />}
           </button>
-          {mode === 'login' ? (
-            <button className="btn-outline" onClick={() => switchMode('signup')}><UserPlus size={16} /> Sign Up</button>
-          ) : (
+          {mode !== 'login' && (
             <button className="btn-outline" onClick={() => switchMode('login')}><ArrowLeft size={16} /> Back to Login</button>
           )}
         </div>
@@ -74,7 +72,7 @@ function AuthPage({ theme, setTheme, onAuth }) {
           <ul className="hero-facts">
             <li><strong>Custom aliases</strong><span>Pick memorable links instead of random codes</span></li>
             <li><strong>Real click analytics</strong><span>Trends, browsers, operating systems, and referrers</span></li>
-            <li><strong>Private by default</strong><span>Salted password hashing and revocable sessions</span></li>
+            <li><strong>Private by default</strong><span>Industry-standard encryption and secure session controls</span></li>
           </ul>
         </section>
 
@@ -90,7 +88,7 @@ function AuthPage({ theme, setTheme, onAuth }) {
             </div>
           ) : (
             <div className="auth-tabs" role="tablist" aria-label="Login or sign up">
-              {[['login', Lock, 'Login'], ['signup', UserPlus, 'Sign Up']].map(([m, Icon, label]) => (
+              {[['login', Lock, 'Log in'], ['signup', UserPlus, 'Sign Up']].map(([m, Icon, label]) => (
                 <button key={m} role="tab" aria-selected={mode === m} className={mode === m ? 'tab active' : 'tab'} onClick={() => switchMode(m)}>
                   {mode === m && <span className="tab-pill" aria-hidden="true" />}
                   <span className="tab-label"><Icon size={16} /> {label}</span>
@@ -136,7 +134,7 @@ function AuthPage({ theme, setTheme, onAuth }) {
             )}
             <button className="btn-primary big" type="submit" disabled={busy}>
               {busy ? <Spinner size={16} label="Submitting" /> : <ArrowRight size={18} />}
-              {busy ? 'Please wait…' : mode === 'login' ? 'Login' : mode === 'signup' ? 'Create Account' : 'Send Reset Link'}
+              {busy ? 'Please wait…' : mode === 'login' ? 'Log in' : mode === 'signup' ? 'Create Account' : 'Send Reset Link'}
             </button>
           </form>
 
