@@ -1,120 +1,61 @@
 # Shortly
 
-A full-stack URL shortener with click analytics, built by **Sujal Kathait**.
+A decoupled full-stack URL shortener and real-time click analytics web application, built by **Sujal Kathait**.
 
-- **Live App:** https://get-shortly.vercel.app/
-- **GitHub:** https://github.com/Sujalkathait/shortly
-
-The project is split into two separate apps in one repo:
-- **`frontend/`** — Next.js (App Router) dashboard (`localhost:3000`)
-- **`backend/`** — Node.js REST & GraphQL API (`localhost:4000`)
-
-The browser only talks to `frontend/` (`/api/*`, `/graphql`, `/:code`). Next.js proxies those requests server-side to `BACKEND_URL` so the real backend URL stays hidden from users and browser DevTools.
+- **Live Website:** [https://get-shortly.vercel.app/](https://get-shortly.vercel.app/)
+- **Source Code:** [https://github.com/Sujalkathait/shortly](https://github.com/Sujalkathait/shortly)
 
 ---
 
-## Why I Built It Like This
+## Project Description
 
-Originally everything was mixed together in a single app, and the backend routes had SQL, validation, and HTTP logic in the same file. I split it into `frontend/` and `backend/` and organized the backend with **SOLID principles** (`db/` and `cache/` adapters → `repository` → `service` → `routes`) so changing the database, cache, or frontend doesn't break the rest of the code.
+**Shortly** lets users turn long web URLs into clean, shareable short links (random codes or custom aliases) and track how visitors interact with them in real time.
 
-In short:
-- Local dev & tests use **SQLite** (built into Node.js 22.5+, zero setup).
-- Production uses **Neon Postgres** (set `DATABASE_URL`, tables auto-create).
-- **Upstash Redis** is optional for caching redirects (if it's off or fails, redirects still work from the DB).
+The project is organized into two independent applications inside one repository:
+- **`frontend/`** — A Next.js (App Router) + React dashboard deployed on **Vercel** (`localhost:3000` locally).
+- **`backend/`** — A modular Node.js REST & GraphQL API built with **SOLID principles** deployed on **Render** (`localhost:4000` locally).
 
----
-
-## Problems I Ran Into & Fixed
-
-These are real bugs that showed up while building and deploying this project:
-
-1. **`graphql` was installed in `frontend/` instead of `backend/`**
-   - Running `npm test` failed with `ERR_MODULE_NOT_FOUND: Cannot find package 'graphql'`.
-   - Moved `graphql` into `backend/package.json` where it is actually used.
-
-2. **SQLite default path broke on Windows**
-   - `new URL('../data/shortly.db', import.meta.url).pathname` leaves a leading `/C:/...` on Windows.
-   - Switched to `fileURLToPath(...)` in `backend/src/db/index.js`.
-
-3. **Login / Sign Up inputs looked broken (no box, icons touching text, eye icon wrapped below)**
-   - Found a CSS typo in `globals.css`: `.icon-btn.field` instead of `.field`. Every form input lost its border, background, flex layout, and spacing.
-   - Restored `.field` and cleaned up the color palette using the **60-30-10 rule** (neutral canvas 60%, cards/inputs/borders 30%, single teal accent 10%).
-
-4. **React duplicate key error (`Unknown · Unknown`)**
-   - In `DashboardPage.jsx`, recent clicks used `key={where}` (`browser · os`). When two clicks came from the same browser/OS, React warned about duplicate keys.
-   - Changed the key to include timestamp and index (and fixed `TrendChart.jsx` grid keys from `key={v}` to `key={i}`).
-
-5. **Opening the Render URL showed `404 Not found`**
-   - `https://shortly-05ri.onrender.com/api/health` returned `200 OK`, but `/` had no handler.
-   - Added a simple `GET /` JSON status response in `backend/src/http/router.js`.
-
-6. **Backend Render URL showed up in the UI & browser Network tab**
-   - `Create Short URL` showed `shortly-05ri.onrender.com/` as the alias prefix because the browser called Render directly with `NEXT_PUBLIC_API_URL`.
-   - Added Next.js server-side proxy routes (`frontend/src/app/api/[...path]/route.js`, `graphql/route.js`, `[code]/route.js`) reading a **server-only** `BACKEND_URL` env var. Now short links use the frontend domain and Render is never exposed to the browser.
-
-7. **Next.js floating `N` badge in bottom-left corner**
-   - Turned it off via `devIndicators: false` in `frontend/next.config.mjs`.
-
-8. **Demo user & fake seed data**
-   - Removed the 1-click demo account, `demoSeed.js`, and all fake frontend seed data so every new user starts with a clean empty account and real analytics. Also added proper **Back** and **Exit** buttons on Sign Up, Forgot Password, Create Link, and Settings.
+Every browser request stays on the frontend origin (`/api/*`, `/graphql`, `/:code`). Next.js server-side proxy routes forward requests to the server-only `BACKEND_URL` environment variable so the backend server address is never exposed in the UI or browser DevTools.
 
 ---
 
-## Features
+## Problem Statement
 
-- Create short links with random 7-char codes or custom aliases (`3–24` chars)
-- Fast `302` redirects (`GET /:code`) with optional preview page before leaving
-- Real click tracking: 7/14/30-day trends, growth %, hourly/weekday charts, browser, OS, and referrer breakdowns
-- Account auth: email/password signup & login (`scrypt` salted hashes), opaque Bearer sessions (stored only as SHA-256 hashes), multi-device session logout, forgot/reset password, change password, CSV export, and delete account
-- REST API (`/api/*`) and GraphQL API (`/graphql`) backed by the same services
+Long URLs (campaign links, documentation URLs, cloud storage links, and tracking parameters) are hard to type, look cluttered when shared, and offer no visibility into who clicked them after sharing. On the other hand, many public shorteners either mix user data together, lack transparent analytics, or expose backend infrastructure directly from the client.
+
+**Shortly solves this by providing:**
+1. Clean, memorable short links and custom aliases under the user's own account.
+2. Accurate click analytics (7/14/30-day trends, browser, OS, referrer, and hourly/weekday patterns) without relying on fake or seeded metrics.
+3. Account-level privacy controls (optional click tracking, optional pre-redirect preview screen, and multi-device session revocation).
+4. A clean, loosely coupled architecture where a server-side proxy hides the backend origin and protects against common web vulnerabilities.
 
 ---
 
-## Folder Structure
+## Functional Requirements
 
-```text
-shortly-fullstack/
-├── frontend/                   # Next.js App Router UI (port 3000)
-│   ├── src/
-│   │   ├── app/
-│   │   │   ├── layout.jsx      # Root layout
-│   │   │   ├── page.jsx        # Home page
-│   │   │   ├── globals.css     # 60-30-10 dark & light theme
-│   │   │   ├── api/[...path]/  # Server-side proxy to BACKEND_URL/api/*
-│   │   │   ├── graphql/        # Server-side proxy to BACKEND_URL/graphql
-│   │   │   └── [code]/         # Server-side proxy to BACKEND_URL/:code
-│   │   ├── components/         # Logo, TrendChart, PageBoundary
-│   │   ├── features/           # auth, dashboard, links, analytics, settings
-│   │   ├── hooks/              # useAnalytics.js
-│   │   ├── layout/             # Sidebar.jsx, Topbar.jsx
-│   │   ├── lib/                # format.js, ui.js, backendProxy.js
-│   │   ├── services/api.js     # Same-origin API client
-│   │   └── ShortlyApp.jsx      # App shell
-│   ├── .env.example            # BACKEND_URL template
-│   ├── next.config.mjs         # devIndicators: false
-│   └── package.json
-│
-├── backend/                    # SOLID Node.js API (port 4000)
-│   ├── api/index.js            # Vercel serverless entry
-│   ├── src/
-│   │   ├── app.js              # Wires DB, cache, repos, services, routes
-│   │   ├── config.js           # Loads backend/.env
-│   │   ├── server.js           # HTTP server entry
-│   │   ├── db/                 # sqliteAdapter.js & neonAdapter.js
-│   │   ├── cache/              # upstashCache.js & nullCache.js
-│   │   ├── http/               # router.js & helpers.js (rate limit, errors)
-│   │   ├── shared/             # crypto, errors, userAgent, validate
-│   │   └── modules/            # account, analytics, auth, graphql, links
-│   ├── test/api.test.js        # 5 integration tests (:memory: SQLite)
-│   ├── .env.example
-│   └── package.json
-│
-├── Dockerfile                  # Backend container
-├── render.yaml                 # Render blueprint (backend + frontend)
-├── package.json                # Root helper scripts
-├── ARCHITECTURE.md             # SOLID & design patterns guide
-└── CONTRIBUTING.md
-```
+| ID | Feature Area | Requirement |
+| --- | --- | --- |
+| **FR-1** | **Authentication** | Users can register (`Sign Up`), log in (`Log in`), log out, and request a password reset (`Forgot password?`). |
+| **FR-2** | **Session Management** | Users can view active device sessions and revoke/sign out individual sessions or other devices after a password change. |
+| **FR-3** | **URL Shortening** | Authenticated users can create short links from any valid `http://` or `https://` URL with an auto-generated 7-character code or custom alias (`3–24` chars) and an optional title/label. |
+| **FR-4** | **Link Redirection** | Visiting `GET /:code` resolves the destination URL (`302` redirect) or shows a safe link preview page first if the owner enabled preview mode. |
+| **FR-5** | **Link Management & Export** | Users can search, filter, copy, delete their own links, and export their links and click counts as a safe CSV file. |
+| **FR-6** | **Click Analytics** | Each redirect (when tracking is enabled) records browser, OS, and referrer, powering dashboard cards, 7/14/30-day trend charts, growth percentage, and recent activity logs. |
+| **FR-7** | **Account Preferences & Deletion** | Users can update profile settings, toggle click tracking and link preview, change their password, or permanently delete their account and cascading data. |
+| **FR-8** | **REST, GraphQL & Webhooks** | Core operations are exposed via REST (`/api/*`), GraphQL (`/graphql`), and HMAC-signed webhook event delivery (`link.created`, `click.recorded`). |
+
+---
+
+## Non-Functional Requirements
+
+| Category | Requirement |
+| --- | --- |
+| **Performance & Speed** | Fast initial render (`inlineCss`, code splitting, skeleton loaders, zero demo seed bloat), gzip compression on JSON/API responses, GPU-composited GSAP animations respecting `prefers-reduced-motion`, and optional Upstash Redis read caching (`300s` TTL) on redirects. |
+| **Security** | Parameterized SQL queries (prevents SQL injection), `scrypt` salted password hashing with `timingSafeEqual`, SHA-256 hashed Bearer tokens, strict URL/SSRF blocklist (blocks `localhost`, private IPv4/IPv6 ranges, and `javascript:` URLs), CSV formula-injection escaping, rate limiting on auth endpoints (`30` requests / `15 min` / IP), and security headers (`CSP`, `COOP`, `HSTS`, `X-Frame-Options: DENY`). |
+| **Privacy & Isolation** | Server-side Next.js proxy hides `BACKEND_URL` from the client; foreign link or session IDs return `404` so data across accounts is never leaked. |
+| **Portability & Reliability** | Runs with zero external DB setup locally via Node.js built-in **SQLite**, switches cleanly to **Neon Postgres** in production via `DATABASE_URL`, and fails open if Redis cache is unavailable. |
+| **Maintainability** | Decoupled `frontend/` and `backend/` folders using SOLID layers (`adapters → repositories → services → routes`) and automated backend integration tests (`node --test`). |
+| **Usability & Accessibility** | Responsive mobile-first 60-30-10 dark/light theme UI, keyboard-accessible controls, visible error/loading states, and Open Graph / Twitter / Apple Touch Icon metadata for clean link sharing. |
 
 ---
 
@@ -122,39 +63,46 @@ shortly-fullstack/
 
 ```mermaid
 flowchart TB
-    Browser["Browser / Visitor"]
+    User["User / Visitor Browser"]
 
-    subgraph FE["frontend/ (Next.js on Vercel :3000)"]
-        UI["React Dashboard UI"]
-        Proxy["Server-Only Proxy Routes<br/>/api/*, /graphql, /:code"]
+    subgraph FE["frontend/ — Next.js App Router (Vercel)"]
+        UI["React Dashboard & Auth UI"]
+        Proxy["Server-Side Proxy Routes<br/>(/api/*, /graphql, /:code)"]
     end
 
-    subgraph BE["backend/ (Node.js on Render :4000)"]
-        Router["Router + CORS + Rate Limit"]
-        Modules["Auth · Account · Links · Analytics · GraphQL"]
-        CachePort["Cache (Upstash or Null)"]
-        DbPort["DB (SQLite or Neon Postgres)"]
+    subgraph BE["backend/ — Modular Node.js API (Render)"]
+        Router["HTTP Router + Security Headers + Rate Limit"]
+        Services["Modules: Auth · Account · Links · Analytics · GraphQL · Webhooks"]
+        Cache["Cache Port (Upstash Redis / NullCache)"]
+        DB["DB Port (SQLite / Neon Postgres)"]
     end
 
     Redis[("Upstash Redis")]
-    DB[("SQLite / Neon Postgres")]
+    Store[("SQLite (Dev) / Neon Postgres (Prod)")]
+    HookTarget["Webhook Endpoints"]
 
-    Browser -->|"Only sees frontend domain"| UI
-    Browser -->|"GET /:code"| Proxy
-    UI -->|"Same-origin /api/*"| Proxy
+    User -->|"HTML / Assets / Same-origin API calls"| UI
+    User -->|"GET /:code"| Proxy
+    UI -->|"Same-origin fetch"| Proxy
     Proxy -->|"Server-to-server (BACKEND_URL)"| Router
-    Router --> Modules
-    Modules --> CachePort
-    Modules --> DbPort
-    CachePort --> Redis
-    DbPort --> DB
+    Router --> Services
+    Services --> Cache
+    Services --> DB
+    Services -.->|"Signed HMAC JSON Events"| HookTarget
+    Cache --> Redis
+    DB --> Store
 ```
+
+**Why this design works:**
+- **Frontend (`frontend/`)** only handles UI, loading states, charts, and same-origin proxy forwarding.
+- **Backend (`backend/`)** owns authentication, URL validation, redirect lookup, analytics aggregation, and persistence.
+- Both communicate strictly over HTTP (`REST`, `GraphQL`, `/:code`), keeping them deployable and testable independently.
 
 ---
 
-## ER Diagram
+## ER Diagram & Database Relations
 
-On Postgres, table names are prefixed with `shortly_` (e.g. `shortly_users`). All SQL lives inside `backend/src/db/` and `backend/src/modules/*/*.repository.js`.
+In production on **Neon Postgres**, table names are prefixed with `shortly_` (e.g., `shortly_users`). In local dev/tests on **SQLite**, unprefixed table names (`users`, `sessions`, etc.) are used.
 
 ```mermaid
 erDiagram
@@ -172,8 +120,9 @@ erDiagram
         int user_id FK
         text token_hash UK
         text device
-        timestamp expires_at
+        timestamp created_at
         timestamp last_seen_at
+        timestamp expires_at
     }
     LINKS {
         int id PK
@@ -199,12 +148,31 @@ erDiagram
         timestamp expires_at
         timestamp used_at
     }
+    WEBHOOKS {
+        int id PK
+        int user_id FK
+        text url
+        text secret
+        text events
+        timestamp created_at
+    }
 
-    USERS ||--o{ SESSIONS : "has"
+    USERS ||--o{ SESSIONS : "has active"
     USERS ||--o{ LINKS : "owns"
     USERS ||--o{ RESET_TOKENS : "requests"
-    LINKS ||--o{ CLICKS : "records"
+    USERS ||--o{ WEBHOOKS : "configures"
+    LINKS ||--o{ CLICKS : "tracks"
 ```
+
+### Entity Relations (Simple Summary)
+
+| Relationship | Cardinality | Foreign Key | Delete Behavior | Meaning |
+| --- | --- | --- | --- | --- |
+| `USERS` → `SESSIONS` | **1 : Many** | `sessions.user_id → users.id` | `ON DELETE CASCADE` | One user can be signed in on multiple devices; deleting the user removes all sessions. |
+| `USERS` → `LINKS` | **1 : Many** | `links.user_id → users.id` | `ON DELETE CASCADE` | One user can create and manage many short links. |
+| `LINKS` → `CLICKS` | **1 : Many** | `clicks.link_id → links.id` | `ON DELETE CASCADE` | Each short link records multiple timestamped click events; deleting a link removes its clicks. |
+| `USERS` → `RESET_TOKENS` | **1 : Many** | `reset_tokens.user_id → users.id` | `ON DELETE CASCADE` | One user can have password reset token records with expiry timestamps. |
+| `USERS` → `WEBHOOKS` | **1 : Many** | `webhooks.user_id → users.id` | `ON DELETE CASCADE` | One user can register webhook URLs to receive signed `link.created` / `click.recorded` events. |
 
 ---
 
@@ -213,100 +181,163 @@ erDiagram
 ```mermaid
 sequenceDiagram
     actor Visitor
-    participant FE as frontend /[code]/route.js
-    participant BE as backend redirect.routes.js
-    participant Cache as Redis / NullCache
-    participant DB as SQLite / Neon
+    participant FE as frontend/[code]/route.js
+    participant BE as backend/redirect.routes.js
+    participant Cache as Upstash Redis / NullCache
+    participant DB as SQLite / Neon Postgres
 
     Visitor->>FE: GET /:code
-    FE->>BE: Proxy request (forwards User-Agent & Referer)
+    FE->>BE: Forward request + User-Agent & Referer
     BE->>Cache: get("link:" + code)
     alt Cache Miss
-        BE->>DB: Find link + owner prefs
-        BE->>Cache: set("link:" + code, 300s)
+        BE->>DB: Query link + owner preferences
+        BE->>Cache: set("link:" + code, TTL 300s)
     end
-    opt tracking enabled
+    opt owner tracking == true
         BE->>DB: INSERT click (browser, os, referrer)
     end
-    alt preview enabled
-        BE-->>FE: 200 preview HTML
+    alt owner preview == true
+        BE-->>FE: 200 HTML Preview Page
     else direct redirect
-        BE-->>FE: 302 Location: target URL
+        BE-->>FE: 302 Location: destination URL
     end
-    FE-->>Visitor: Same status & Location (backend URL stays hidden)
+    FE-->>Visitor: Return response (backend URL stays hidden)
 ```
+
+---
+
+## Folder Structure
+
+```text
+shortly-fullstack/
+├── frontend/                   # Next.js 16 (App Router) UI (port 3000)
+│   ├── src/
+│   │   ├── app/
+│   │   │   ├── layout.jsx      # Root layout + SEO / Open Graph metadata
+│   │   │   ├── page.jsx        # Home / App shell entry
+│   │   │   ├── globals.css     # 60-30-10 dark & light theme styles
+│   │   │   ├── icon.svg        # SVG favicon
+│   │   │   ├── apple-icon.jsx  # Generated 180x180 Apple touch icon
+│   │   │   ├── opengraph-image.jsx  # Generated 1200x630 Open Graph PNG
+│   │   │   ├── twitter-image.jsx    # Generated 1200x630 Twitter PNG
+│   │   │   ├── manifest.js     # Web App Manifest
+│   │   │   ├── robots.js       # Crawler rules
+│   │   │   ├── api/[...path]/  # Server-side proxy -> BACKEND_URL/api/*
+│   │   │   ├── graphql/        # Server-side proxy -> BACKEND_URL/graphql
+│   │   │   └── [code]/         # Server-side proxy -> BACKEND_URL/:code
+│   │   ├── components/         # Loaders, Logo, PageBoundary, TrendChart
+│   │   ├── features/           # auth, dashboard, links, analytics, settings
+│   │   ├── hooks/              # useAnalytics.js
+│   │   ├── layout/             # Sidebar.jsx, Topbar.jsx
+│   │   ├── lib/                # backendProxy.js, format.js, gsap.js, ogImage.jsx
+│   │   ├── services/api.js     # Same-origin API client
+│   │   └── ShortlyApp.jsx      # Main authenticated/auth app wrapper
+│   ├── .env.example            # BACKEND_URL template
+│   ├── next.config.mjs         # CSP, security headers, caching, Turbopack config
+│   └── package.json
+│
+├── backend/                    # SOLID Node.js API (port 4000)
+│   ├── api/index.js            # Serverless adapter entry
+│   ├── src/
+│   │   ├── app.js              # Composition root (wires DB, cache, repos, services, routes)
+│   │   ├── config.js           # Reads backend/.env
+│   │   ├── server.js           # HTTP server entrypoint
+│   │   ├── db/                 # sqliteAdapter.js & neonAdapter.js
+│   │   ├── cache/              # upstashCache.js & nullCache.js
+│   │   ├── http/               # router.js & helpers.js (rate limit, gzip, errors)
+│   │   ├── shared/             # crypto, errors, userAgent, validate
+│   │   └── modules/            # account, analytics, auth, graphql, links, webhooks
+│   ├── test/api.test.js        # Backend integration tests (:memory: SQLite)
+│   ├── .env.example
+│   └── package.json
+│
+├── ARCHITECTURE.md             # Plain-English SOLID & design patterns guide
+├── Dockerfile                  # Container image for backend/
+├── render.yaml                 # Render deployment blueprint
+└── package.json                # Root helper scripts
+```
+
+---
+
+## Real Problems Encountered & Fixed
+
+1. **`graphql` dependency misplaced:** Moved `graphql` from `frontend/` to `backend/package.json` where the GraphQL server actually runs (`ERR_MODULE_FOUND` on `npm test` fixed).
+2. **Windows SQLite path bug:** Replaced `new URL(..., import.meta.url).pathname` (which left `/C:/...` on Windows) with `fileURLToPath(...)` in `backend/src/db/index.js`.
+3. **Broken form field styling & duplicate React keys:** Fixed `.icon-btn.field` CSS typo in `globals.css`, applied the 60-30-10 color palette, and made dashboard activity keys unique.
+4. **Render URL exposure & `404` root route:** Added `GET /` JSON health response in `router.js` and replaced direct `NEXT_PUBLIC_API_URL` calls with Next.js server-side proxy routes using server-only `BACKEND_URL`.
+5. **Removed fake/seed data & redundant auth controls:** Removed demo accounts and fake charts, added proper `Back` / `Exit` flows, replaced `motion` with lightweight `gsap` animations for faster loads, and added Open Graph social preview images.
 
 ---
 
 ## Run Locally
 
-Needs **Node.js 22.5+** and **npm**.
+Requires **Node.js 22.5+** and **npm**.
 
 ```powershell
-# 1. Install dependencies for both apps
+# 1. Install dependencies for both frontend and backend
 npm run install:all
 
-# 2. Copy env templates (first time only)
+# 2. Copy environment templates (first run only)
 if (!(Test-Path backend/.env)) { Copy-Item backend/.env.example backend/.env }
 if (!(Test-Path frontend/.env.local)) { Copy-Item frontend/.env.example frontend/.env.local }
 ```
 
 Leave `DATABASE_URL` empty in `backend/.env` to use local SQLite (`backend/data/shortly.db`).
 
-Start in two terminals:
+Run both servers in separate terminals:
 
 ```powershell
-# Terminal 1 (Backend - http://localhost:4000)
+# Terminal 1 — Backend (http://localhost:4000)
 cd backend
 npm run dev
 
-# Terminal 2 (Frontend - http://localhost:3000)
+# Terminal 2 — Frontend (http://localhost:3000)
 cd frontend
 npm run dev
 ```
 
-*(Or from root: `npm run dev:backend` and `npm run dev:frontend`.)*
+*(Or from the root directory: `npm run dev:backend` and `npm run dev:frontend`.)*
 
-Run checks:
+Run verification commands:
 
 ```powershell
-npm test        # 5 backend tests (:memory: SQLite)
-npm run build   # Builds frontend/ Next.js app
+npm test        # Runs backend integration tests (:memory: SQLite)
+npm run build   # Builds frontend/ Next.js production bundle
 ```
 
 ---
 
-## Environment Variables & Safety
+## Environment Variables & Security
 
-| Variable | File | Required | Notes |
+| Variable | File | Required | Purpose |
 | --- | --- | --- | --- |
-| `PORT` | `backend/.env` | No | Default `4000` |
-| `NODE_ENV` | `backend/.env` | Prod | Set `production` (hides reset tokens from JSON) |
+| `PORT` | `backend/.env` | No | Backend port (default `4000`) |
+| `NODE_ENV` | `backend/.env` | Prod | Set `production` (hides reset tokens, enables HSTS) |
 | `DATABASE_URL` | `backend/.env` | Prod | Neon Postgres URL (empty = local SQLite) |
-| `SHORTLY_BASE_URL` | `backend/.env` | No | Base URL for API responses |
-| `CORS_ORIGIN` | `backend/.env` | Prod | Frontend URL (or `*` while testing) |
-| `UPSTASH_REDIS_REST_URL` | `backend/.env` | No | Optional Redis cache URL |
-| `UPSTASH_REDIS_REST_TOKEN` | `backend/.env` | No | Optional Redis cache token |
-| `BACKEND_URL` | `frontend/.env.local` | Prod | **Server-only** backend URL (never `NEXT_PUBLIC_`) |
+| `SHORTLY_BASE_URL` | `backend/.env` | No | Public base URL for short links |
+| `CORS_ORIGIN` | `backend/.env` | Prod | Allowed frontend origin |
+| `UPSTASH_REDIS_REST_URL` | `backend/.env` | No | Optional Upstash Redis REST endpoint |
+| `UPSTASH_REDIS_REST_TOKEN` | `backend/.env` | No | Optional Upstash Redis REST token |
+| `BACKEND_URL` | `frontend/.env.local` | Prod | **Server-only** backend URL (never prefix with `NEXT_PUBLIC_`) |
 
-`.gitignore` blocks `.env`, `.env.*`, `backend/.env`, `frontend/.env*`, `*.db`, `*.sqlite`, `*.pem`, `*.key`, and `.vercel/`. Never commit real credentials.
+`.gitignore` excludes `.env`, `.env.*`, `backend/.env`, `frontend/.env*`, `*.db`, `*.sqlite`, `*.pem`, and `*.key` so credentials are never committed.
 
 ---
 
 ## Deployment
 
 ### Backend on Render
-- Connect **`Sujalkathait/shortly`**, set **Root Directory** to `backend`.
-- Build: `npm install` · Start: `npm start`.
-- Add env vars: `NODE_ENV=production`, `DATABASE_URL` (Neon Postgres), optional Upstash vars, `CORS_ORIGIN` (your frontend URL).
-- Check `https://<backend-url>/api/health`.
+1. Connect **`Sujalkathait/shortly`** on Render and set **Root Directory** to `backend`.
+2. **Build Command:** `npm install` · **Start Command:** `npm start`.
+3. Set environment variables: `NODE_ENV=production`, `DATABASE_URL` (Neon Postgres), `CORS_ORIGIN=https://get-shortly.vercel.app`, and optional Upstash Redis credentials.
+4. Verify `GET https://<your-render-url>/api/health` returns `{"ok":true,...}`.
 
 ### Frontend on Vercel
-- Import **`Sujalkathait/shortly`**, set **Root Directory** to `frontend` (auto-detects Next.js).
-- Add **server-only** env var: `BACKEND_URL=https://<your-render-backend-url>` (no trailing slash).
-- Deploy. Because `BACKEND_URL` is server-only, your Render URL never appears in the UI or browser JS.
+1. Import **`Sujalkathait/shortly`** on Vercel and set **Root Directory** to `frontend`.
+2. Add the **server-only** environment variable: `BACKEND_URL=https://<your-render-url>` (no trailing slash).
+3. Deploy — all `/api/*`, `/graphql`, and `/:code` requests proxy through Vercel without exposing the Render origin.
 
-### Docker (backend)
+### Docker (Backend)
 ```powershell
 docker build -t shortly-backend .
 docker run --env-file backend/.env -e NODE_ENV=production -p 4000:4000 shortly-backend
@@ -314,8 +345,9 @@ docker run --env-file backend/.env -e NODE_ENV=production -p 4000:4000 shortly-b
 
 ---
 
-## Made by Sujal Kathait
+## Author
 
-- Live App: [get-shortly.vercel.app](https://get-shortly.vercel.app/)
+**Sujal Kathait**
+- Live App: [https://get-shortly.vercel.app/](https://get-shortly.vercel.app/)
 - GitHub: [@Sujalkathait](https://github.com/Sujalkathait)
-- Repository: [github.com/Sujalkathait/shortly](https://github.com/Sujalkathait/shortly)
+- Repository: [https://github.com/Sujalkathait/shortly](https://github.com/Sujalkathait/shortly)

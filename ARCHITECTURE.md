@@ -42,6 +42,7 @@ Request -> Router -> Route Handler -> Service -> Repository -> DB / Cache
 - `links/` — create/list/delete/export links + `GET /:code` redirect
 - `analytics/` — click recording, trend charts, browser/OS/referrer stats
 - `graphql/` — `/graphql` endpoint reusing the **same** services as REST
+- `webhooks/` — HMAC-signed webhook registration & event delivery (`link.created`, `click.recorded`)
 
 ---
 
@@ -85,13 +86,14 @@ Request -> Router -> Route Handler -> Service -> Repository -> DB / Cache
 
 ---
 
-## 6. Database Design (5 Tables)
+## 6. Database Design (6 Tables)
 
 1. **`users`** — account info, salted `scrypt` password hash, `tracking` and `preview` flags.
 2. **`sessions`** — stores only `SHA-256` hash of each Bearer token, device info, expiry date (instant logout supported!).
 3. **`links`** — original URL, unique short `code`, title, label, owner `user_id`.
 4. **`clicks`** — append-only log (`link_id`, `browser`, `os`, `referrer`, `created_at`).
 5. **`reset_tokens`** — single-use password reset token hashes with 1-hour expiry.
+6. **`webhooks`** — user webhook endpoints, signing secrets, and subscribed event names.
 
 **Key design choices:**
 - Deleting a user automatically deletes their sessions, links, clicks, and reset tokens (`ON DELETE CASCADE`).
@@ -131,7 +133,7 @@ Request -> Router -> Route Handler -> Service -> Repository -> DB / Cache
 - **Why opaque session tokens instead of JWT?**
   Opaque DB sessions allow **instant logout**, revoking a specific device, and signing out other devices when a password changes. JWTs cannot be revoked easily before expiry.
 - **Why not microservices from day one?**
-  Only 5 related tables exist. Microservices add network cost, extra deploys, and distributed bugs for no real benefit. Modular monolith gives clean boundaries without that cost.
+  Only 6 related tables exist. Microservices add network cost, extra deploys, and distributed bugs for no real benefit. Modular monolith gives clean boundaries without that cost.
 - **How do you test without touching real data?**
   `createApp({ dbPath: ':memory:' })` injects an in-memory SQLite DB into the exact same services and routes (`backend/test/api.test.js`).
 - **What happens if Redis goes down?**
