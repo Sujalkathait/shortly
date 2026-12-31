@@ -1,5 +1,17 @@
 import { useRef, useState } from 'react'
-import { BarChart3, CalendarDays, ChevronDown, Copy, Link2, Lock, MousePointerClick, Plus, RefreshCw, Sparkles, TrendingUp, Zap } from 'lucide-react'
+import {
+  AlertCircle,
+  BarChart3,
+  CalendarDays,
+  ChevronDown,
+  Copy,
+  Link2,
+  MousePointerClick,
+  Plus,
+  RefreshCw,
+  TrendingUp,
+  Zap,
+} from 'lucide-react'
 import { TrendChart } from '../../components/TrendChart.jsx'
 import { ChartSkeleton, DotsLoader } from '../../components/Loaders.jsx'
 import { useAnalytics } from '../../hooks/useAnalytics.js'
@@ -13,83 +25,92 @@ function getGreeting(name) {
   return first ? `${salutation}, ${first}` : salutation
 }
 
-function DashboardPage({ user, defaultRange = '7D', links, go, copy, shortUrl }) {
+function DashboardPage({ user, defaultRange = '7D', links, go, setSettingsSection, copy, shortUrl }) {
   const rootRef = useRef(null)
   const [range, setRange] = useState(defaultRange)
   const { data: analytics, error: analyticsError, loading, retry } = useAnalytics(range, links)
   const totalClicks = links.reduce((s, l) => s + l.clicks, 0)
-  const most = [...links].sort((a, b) => b.clicks - a.clicks)[0]
+  const sortedByClicks = [...links].sort((a, b) => b.clicks - a.clicks)
+  const most = sortedByClicks[0]
   const rangeClicks = analytics ? analytics.trend.reduce((s, d) => s + d.clicks, 0) : 0
+  const unclickedLinks = links.filter(l => l.clicks === 0)
+  const trackingPaused = user?.preferences?.tracking === false
+
   const stats = [
-    { icon: Link2, label: 'Total URLs', value: links.length, sub: links.length ? 'All time' : 'Create your first link' },
+    { icon: Link2, label: 'Total Links', value: links.length, sub: links.length ? 'Active short URLs' : 'None created yet' },
     { icon: MousePointerClick, label: 'Total Clicks', value: totalClicks, sub: 'All time' },
-    { icon: TrendingUp, label: 'Most Clicked', value: most?.title || '—', sub: `${most?.clicks || 0} clicks` },
-    { icon: Zap, label: `Clicks · ${range}`, value: !analytics ? '—' : rangeClicks, sub: `Last ${parseInt(range)} days`, spark: analytics?.trend.map(d => d.clicks) || null },
+    { icon: Zap, label: `Clicks · ${range}`, value: !analytics ? '—' : rangeClicks, sub: `Last ${parseInt(range)} days` },
+    { icon: TrendingUp, label: 'Top Link', value: most?.title || '—', sub: most ? `${most.clicks} clicks` : 'No links yet' },
   ]
-  const recent = analytics?.recentClicks?.slice(0, 3).map(c => [`${c.browser} · ${c.os}`, timeAgo(c.created_at), 'var(--accent)', '●']) || []
+
+  const recent = analytics?.recentClicks?.slice(0, 5) || []
 
   useGsapDashboardMotion(rootRef, [links.length, loading])
 
-  const tip = links.length === 0
-    ? {
-        title: 'Create your first short link',
-        text: 'Turn any long URL into a clean link and track every click automatically.',
-        actionLabel: 'Create link',
-        action: () => go('create'),
-      }
-    : totalClicks === 0
-      ? {
-          title: `Share “${most.title}” to start tracking`,
-          text: 'Your link is ready. Copy and share it anywhere to see browser, device, and time stats.',
-          actionLabel: 'Copy link',
-          action: () => copy(shortUrl(most)),
-        }
-      : {
-          title: `“${most.title}” is leading with ${most.clicks} clicks`,
-          text: 'Check Analytics to see peak hours, browsers, and traffic sources.',
-          actionLabel: 'Open analytics',
-          action: () => go('analytics'),
-        }
+  const attentionItems = []
+  if (trackingPaused) {
+    attentionItems.push({
+      id: 'tracking-off',
+      badge: 'Paused',
+      title: 'Click tracking is turned off',
+      text: 'Redirects still work, but new clicks are not being logged.',
+      actionLabel: 'Open settings',
+      action: () => { setSettingsSection('preferences'); go('settings') },
+    })
+  }
+  if (links.length === 0) {
+    attentionItems.push({
+      id: 'no-links',
+      badge: 'Setup',
+      title: 'Create your first short link',
+      text: 'Paste any long URL to generate a clean short code or custom alias.',
+      actionLabel: 'Create link',
+      action: () => go('create'),
+    })
+  } else if (unclickedLinks.length > 0) {
+    const sample = unclickedLinks[0]
+    attentionItems.push({
+      id: 'unclicked',
+      badge: `${unclickedLinks.length} pending`,
+      title: `“${sample.title}” has 0 clicks yet`,
+      text: unclickedLinks.length > 1
+        ? `${unclickedLinks.length} links haven't been opened yet. Copy and share one to start tracking.`
+        : 'Your link is live. Copy and share it to verify redirects and analytics.',
+      actionLabel: 'Copy link',
+      action: () => copy(shortUrl(sample)),
+    })
+  }
 
   return (
     <div ref={rootRef}>
       <div className="page-head">
         <div>
           <h1>{getGreeting(user?.name)}</h1>
-          <p className="muted">Track your links and performance</p>
+          <p className="muted">Track your links, real click activity, and items needing attention.</p>
         </div>
-        <label className="select-wrap"><CalendarDays size={16} /><span className="sr-only">Date range</span>
-          <select value={range} onChange={e => setRange(e.target.value)} aria-label="Date range">
-            <option value="7D">Last 7 Days</option><option value="14D">Last 14 Days</option><option value="30D">Last 30 Days</option>
-          </select><ChevronDown size={15} />
-        </label>
+        <div className="page-head-actions">
+          <label className="select-wrap">
+            <CalendarDays size={16} strokeWidth={1.85} />
+            <span className="sr-only">Date range</span>
+            <select value={range} onChange={e => setRange(e.target.value)} aria-label="Date range">
+              <option value="7D">Last 7 days</option>
+              <option value="14D">Last 14 days</option>
+              <option value="30D">Last 30 days</option>
+            </select>
+            <ChevronDown size={15} strokeWidth={1.85} />
+          </label>
+          <button type="button" className="btn-primary" onClick={() => go('create')}>
+            <Plus size={16} strokeWidth={2} /> New link
+          </button>
+        </div>
       </div>
-
-      <section className="card tip-banner" aria-label="Recommended next step">
-        <div className="tip-body">
-          <span className="tip-icon" aria-hidden="true"><Sparkles size={16} /></span>
-          <div>
-            <strong>{tip.title}</strong>
-            <p className="muted small">{tip.text}</p>
-          </div>
-        </div>
-        <button className="btn-ghost small-btn" onClick={tip.action}>{tip.actionLabel}</button>
-      </section>
 
       <div className="stats">
         {stats.map(s => (
           <article key={s.label} data-gsap="card" className="card stat">
-            <div className="stat-body">
-              <p className="stat-label"><s.icon size={14} /> {s.label}</p>
-              <p className="stat-value">{s.value}</p>
-              {s.sub && <p className="delta">{s.sub}</p>}
-              {s.spark && (
-                <svg className="spark" viewBox="0 0 120 28" aria-hidden="true">
-                  <polyline fill="none" stroke="var(--accent)" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round"
-                    points={s.spark.map((v, idx) => `${(idx * 120) / Math.max(1, s.spark.length - 1)},${26 - (v / Math.max(...s.spark, 1)) * 22}`).join(' ')} />
-                </svg>
-              )}
-            </div>
+            <p className="stat-label"><s.icon size={14} strokeWidth={2} /> {s.label}</p>
+            <p className="stat-value">{s.value}</p>
+            <p className="delta">{s.sub}</p>
           </article>
         ))}
       </div>
@@ -97,73 +118,107 @@ function DashboardPage({ user, defaultRange = '7D', links, go, copy, shortUrl })
       <div className="dash-grid">
         <section className="card chart-card">
           <div className="card-head">
-            <h2><TrendingUp size={17} /> Click Trend</h2>
+            <h2><TrendingUp size={17} strokeWidth={1.85} /> Click Trend</h2>
             <div className="seg" role="group" aria-label="Chart range">
               {['7D', '14D', '30D'].map(r => (
-                <button key={r} className={range === r ? 'active' : ''} aria-pressed={range === r} onClick={() => setRange(r)}>{r}</button>
+                <button key={r} type="button" className={range === r ? 'active' : ''} aria-pressed={range === r} onClick={() => setRange(r)}>{r}</button>
               ))}
             </div>
           </div>
-          {loading ? <ChartSkeleton />
-            : analyticsError ? (
-              <div className="inline-error">
-                <p className="error" role="alert">Could not load click trend. {analyticsError}</p>
-                <button className="btn-ghost small-btn" onClick={retry}><RefreshCw size={14} /> Retry</button>
-              </div>
-            ) : <TrendChart range={range} data={analytics?.trend.map(d => d.clicks)} dates={analytics?.trend.map(d => d.date)} />}
+          {loading ? (
+            <ChartSkeleton />
+          ) : analyticsError ? (
+            <div className="inline-error">
+              <p className="error" role="alert">Could not load click trend. {analyticsError}</p>
+              <button type="button" className="btn-ghost small-btn" onClick={retry}>
+                <RefreshCw size={14} strokeWidth={1.85} /> Retry
+              </button>
+            </div>
+          ) : (
+            <TrendChart range={range} data={analytics?.trend.map(d => d.clicks)} dates={analytics?.trend.map(d => d.date)} />
+          )}
         </section>
 
         <section className="card">
-          <div className="card-head"><h2><BarChart3 size={17} /> Top URLs</h2><button className="link-btn" onClick={() => go('manage')}>View All →</button></div>
-          {links.length ? <ul className="top-list">
-            {[...links].sort((a, b) => b.clicks - a.clicks).slice(0, 5).map(l => (
-              <li key={l.id}><span className="top-name">{l.title}</span>
-                <span className="bar-track"><span data-gsap="bar-x" className="bar" style={{ width: `${(l.clicks / (most?.clicks || 1)) * 100}%` }} /></span>
-                <strong>{l.clicks}</strong></li>
-            ))}
-          </ul> : <p className="muted">Create a link to see its performance here.</p>}
-        </section>
-
-        <section className="card">
-          <div className="card-head"><h2>Recent Clicks</h2><button className="link-btn" onClick={() => go('analytics')}>View All →</button></div>
-          {loading ? <p className="muted" role="status">Loading <DotsLoader label="" /></p>
-            : analyticsError ? <button className="btn-ghost small-btn" onClick={retry}><RefreshCw size={14} /> Retry</button>
-            : recent.length ? <ul className="recent">
-            {recent.map(([where, when, color, glyph], idx) => (
-              <li key={`${where}-${when}-${idx}`}><span className="browser-dot" style={{ color }}>{glyph}</span><span>{where}</span><span className="muted small right">{when}</span></li>
-            ))}
-          </ul> : <p className="muted">No clicks yet. Share a link to get started.</p>}
-        </section>
-
-        <section className="card">
-          <div className="card-head"><h2>Quick Actions</h2></div>
-          <div className="quick">
-            <button className="btn-primary" onClick={() => go('create')}><Plus size={16} /> Create New Link</button>
-            <button className="btn-ghost" disabled={!most} onClick={() => most && copy(shortUrl(most))}><Copy size={16} /> Copy Top Link</button>
-            <button className="btn-ghost" onClick={() => go('manage')}><Link2 size={16} /> Manage Links</button>
+          <div className="card-head">
+            <h2><BarChart3 size={17} strokeWidth={1.85} /> Top Links</h2>
+            <button type="button" className="link-btn" onClick={() => go('manage')}>View all →</button>
           </div>
+          {links.length ? (
+            <ul className="top-list">
+              {sortedByClicks.slice(0, 5).map(l => (
+                <li key={l.id}>
+                  <span className="top-name">{l.title}</span>
+                  <span className="bar-track">
+                    <span data-gsap="bar-x" className="bar" style={{ width: `${most?.clicks ? (l.clicks / most.clicks) * 100 : 0}%` }} />
+                  </span>
+                  <strong>{l.clicks}</strong>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <div className="empty-inline">
+              <p className="muted">No links yet. Create your first short URL to see top performers here.</p>
+            </div>
+          )}
         </section>
 
         <section className="card">
-          <div className="card-head"><h2>Link Preview</h2>{most && <button className="link-btn" onClick={() => copy(shortUrl(most))}>Copy link</button>}</div>
-          {most ? <LinkPreview link={most} /> : <p className="muted">Your first link will appear here.</p>}
+          <div className="card-head">
+            <h2><MousePointerClick size={17} strokeWidth={1.85} /> Recent Activity</h2>
+            <button type="button" className="link-btn" onClick={() => go('analytics')}>Full analytics →</button>
+          </div>
+          {loading ? (
+            <p className="muted" role="status">Loading <DotsLoader label="" /></p>
+          ) : analyticsError ? (
+            <button type="button" className="btn-ghost small-btn" onClick={retry}>
+              <RefreshCw size={14} strokeWidth={1.85} /> Retry
+            </button>
+          ) : recent.length ? (
+            <ul className="recent rich">
+              {recent.map((c, idx) => (
+                <li key={`${c.code || c.browser}-${c.created_at}-${idx}`}>
+                  <span className="activity-dot" aria-hidden="true" />
+                  <span className="recent-main">
+                    <strong>{c.title || `/${c.code || ''}`}</strong>
+                    <small className="muted">{c.browser} · {c.os} · {c.referrer || 'Direct'}</small>
+                  </span>
+                  <span className="muted small right">{timeAgo(c.created_at)}</span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="muted">No clicks recorded yet. Share a short link to see live visits here.</p>
+          )}
         </section>
-      </div>
-    </div>
-  )
-}
 
-function LinkPreview({ link }) {
-  return (
-    <div className="preview">
-      <div className="preview-thumb">
-        <span className="preview-initial">{(link.title || '?')[0].toUpperCase()}</span>
-        <span className="preview-domain mono">{(() => { try { return new URL(link.url).hostname.replace(/^www\./, '') } catch { return link.url } })()}</span>
-      </div>
-      <div>
-        <p className="preview-title">{link.title}</p>
-        <p className="muted small mono">{link.url}</p>
-        <p className="secure"><Lock size={12} /> Secure · HTTPS</p>
+        <section className="card">
+          <div className="card-head">
+            <h2><AlertCircle size={17} strokeWidth={1.85} /> Needs Attention</h2>
+            {attentionItems.length > 0 && <span className="amber-badge">{attentionItems.length}</span>}
+          </div>
+          {attentionItems.length ? (
+            <ul className="attention-list">
+              {attentionItems.map(item => (
+                <li key={item.id} className="attention-item">
+                  <div className="attention-copy">
+                    <div className="attention-title-row">
+                      <strong>{item.title}</strong>
+                      <span className="amber-badge">{item.badge}</span>
+                    </div>
+                    <p className="muted small">{item.text}</p>
+                  </div>
+                  <button type="button" className="btn-ghost small-btn" onClick={item.action}>
+                    {item.id === 'unclicked' && <Copy size={14} strokeWidth={1.85} />}
+                    {item.actionLabel}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="muted">Everything looks healthy. All links are active and recording real clicks.</p>
+          )}
+        </section>
       </div>
     </div>
   )

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { ArrowLeft, ArrowRight, Eye, EyeOff, Lock, Mail, Moon, Sun, UserPlus, X } from 'lucide-react'
 import { Logo } from '../../components/Logo.jsx'
 import { Spinner } from '../../components/Loaders.jsx'
@@ -6,8 +6,8 @@ import { api } from '../../services/api.js'
 
 const REPO_URL = 'https://github.com/Sujalkathait/shortly'
 
-function AuthPage({ theme, setTheme, onAuth }) {
-  const [mode, setMode] = useState('login')
+function AuthPage({ theme, setTheme, onAuth, initialMode = 'login', onBackHome }) {
+  const [mode, setMode] = useState(initialMode)
   const [showPw, setShowPw] = useState(false)
   const [email, setEmail] = useState('')
   const [pw, setPw] = useState('')
@@ -15,6 +15,13 @@ function AuthPage({ theme, setTheme, onAuth }) {
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const [busy, setBusy] = useState(false)
+
+  useEffect(() => {
+    setMode(initialMode)
+    setError('')
+    setNotice('')
+    setShowPw(false)
+  }, [initialMode])
 
   const switchMode = next => {
     setMode(next)
@@ -50,13 +57,34 @@ function AuthPage({ theme, setTheme, onAuth }) {
   return (
     <main id="main-content" tabIndex={-1} className="auth-page css-fade-in">
       <header className="auth-top">
-        <div className="auth-brand"><Logo /><span className="auth-tag">Short links &amp; click analytics</span></div>
+        <div className="auth-brand">
+          {onBackHome ? (
+            <button type="button" className="lp-logo-link" onClick={onBackHome} aria-label="Back to landing page">
+              <Logo />
+            </button>
+          ) : (
+            <Logo />
+          )}
+          <span className="auth-tag">Short links &amp; click analytics</span>
+        </div>
         <div className="auth-top-actions">
-          <button className="icon-btn" aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`} onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}>
-            {theme === 'dark' ? <Sun size={19} /> : <Moon size={19} />}
+          {onBackHome && (
+            <button type="button" className="btn-ghost" onClick={onBackHome}>
+              <ArrowLeft size={16} strokeWidth={1.85} /> Home
+            </button>
+          )}
+          <button
+            type="button"
+            className="icon-btn"
+            aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}
+            onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
+          >
+            {theme === 'dark' ? <Sun size={18} strokeWidth={1.85} /> : <Moon size={18} strokeWidth={1.85} />}
           </button>
           {mode !== 'login' && (
-            <button className="btn-outline" onClick={() => switchMode('login')}><ArrowLeft size={16} /> Back to Login</button>
+            <button type="button" className="btn-outline" onClick={() => switchMode('login')}>
+              <ArrowLeft size={16} strokeWidth={1.85} /> Back to Log in
+            </button>
           )}
         </div>
       </header>
@@ -80,18 +108,18 @@ function AuthPage({ theme, setTheme, onAuth }) {
           {mode !== 'login' ? (
             <div className="auth-card-nav">
               <button type="button" className="back-btn" onClick={() => switchMode('login')}>
-                <ArrowLeft size={16} /> Back to Login
+                <ArrowLeft size={16} strokeWidth={1.85} /> Back to Log in
               </button>
-              <button type="button" className="icon-btn" aria-label="Exit to Login" title="Exit to Login" onClick={() => switchMode('login')}>
-                <X size={18} />
+              <button type="button" className="icon-btn" aria-label="Exit to Log in" title="Exit to Log in" onClick={() => switchMode('login')}>
+                <X size={18} strokeWidth={1.85} />
               </button>
             </div>
           ) : (
-            <div className="auth-tabs" role="tablist" aria-label="Login or sign up">
+            <div className="auth-tabs" role="tablist" aria-label="Log in or sign up">
               {[['login', Lock, 'Log in'], ['signup', UserPlus, 'Sign Up']].map(([m, Icon, label]) => (
-                <button key={m} role="tab" aria-selected={mode === m} className={mode === m ? 'tab active' : 'tab'} onClick={() => switchMode(m)}>
+                <button key={m} type="button" role="tab" aria-selected={mode === m} className={mode === m ? 'tab active' : 'tab'} onClick={() => switchMode(m)}>
                   {mode === m && <span className="tab-pill" aria-hidden="true" />}
-                  <span className="tab-label"><Icon size={16} /> {label}</span>
+                  <span className="tab-label"><Icon size={16} strokeWidth={1.85} /> {label}</span>
                 </button>
               ))}
             </div>
@@ -108,20 +136,28 @@ function AuthPage({ theme, setTheme, onAuth }) {
 
           <form onSubmit={submit} noValidate>
             {mode === 'signup' && (
-              <label className="field"><span className="sr-only">Full name</span>
-                <UserPlus size={18} /><input value={name} onChange={e => setName(e.target.value)} placeholder="Full Name" autoComplete="name" autoFocus />
+              <label className="form-label">Full Name
+                <span className="field">
+                  <UserPlus size={18} strokeWidth={1.85} />
+                  <input value={name} onChange={e => setName(e.target.value)} placeholder="Your full name" autoComplete="name" autoFocus />
+                </span>
               </label>
             )}
-            <label className="field"><span className="sr-only">Email address</span>
-              <Mail size={18} /><input type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="Email Address" autoComplete="email" autoFocus={mode !== 'signup'} />
+            <label className="form-label">Email Address
+              <span className="field">
+                <Mail size={18} strokeWidth={1.85} />
+                <input type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="you@example.com" autoComplete="email" autoFocus={mode !== 'signup'} />
+              </span>
             </label>
             {mode !== 'forgot' && (
-              <label className="field"><span className="sr-only">Password</span>
-                <Lock size={18} />
-                <input type={showPw ? 'text' : 'password'} value={pw} onChange={e => setPw(e.target.value)} placeholder="Password" autoComplete={mode === 'login' ? 'current-password' : 'new-password'} />
-                <button type="button" className="eye" aria-label={showPw ? 'Hide password' : 'Show password'} onClick={() => setShowPw(!showPw)}>
-                  {showPw ? <EyeOff size={18} /> : <Eye size={18} />}
-                </button>
+              <label className="form-label">Password
+                <span className="field">
+                  <Lock size={18} strokeWidth={1.85} />
+                  <input type={showPw ? 'text' : 'password'} value={pw} onChange={e => setPw(e.target.value)} placeholder={mode === 'signup' ? 'At least 8 characters' : 'Enter your password'} autoComplete={mode === 'login' ? 'current-password' : 'new-password'} />
+                  <button type="button" className="eye" aria-label={showPw ? 'Hide password' : 'Show password'} onClick={() => setShowPw(!showPw)}>
+                    {showPw ? <EyeOff size={18} strokeWidth={1.85} /> : <Eye size={18} strokeWidth={1.85} />}
+                  </button>
+                </span>
               </label>
             )}
             {error && <p className="error" role="alert">{error}</p>}
@@ -133,7 +169,7 @@ function AuthPage({ theme, setTheme, onAuth }) {
               </div>
             )}
             <button className="btn-primary big" type="submit" disabled={busy}>
-              {busy ? <Spinner size={16} label="Submitting" /> : <ArrowRight size={18} />}
+              {busy ? <Spinner size={16} label="Submitting" /> : <ArrowRight size={18} strokeWidth={1.85} />}
               {busy ? 'Please wait…' : mode === 'login' ? 'Log in' : mode === 'signup' ? 'Create Account' : 'Send Reset Link'}
             </button>
           </form>
@@ -142,7 +178,7 @@ function AuthPage({ theme, setTheme, onAuth }) {
             {mode === 'login' ? (
               <>Don&apos;t have an account? <button type="button" className="link-btn strong" onClick={() => switchMode('signup')}>Sign Up →</button></>
             ) : (
-              <>Already have an account? <button type="button" className="link-btn strong" onClick={() => switchMode('login')}>Back to Login</button></>
+              <>Already have an account? <button type="button" className="link-btn strong" onClick={() => switchMode('login')}>Back to Log in</button></>
             )}
           </p>
         </section>

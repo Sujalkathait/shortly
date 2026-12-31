@@ -1,28 +1,43 @@
 import { BarChart3, LayoutDashboard, Link2, LogOut, Plus, Settings } from 'lucide-react'
 import { Logo } from '../components/Logo.jsx'
 
+const NAV_ITEMS = [
+  ['dashboard', LayoutDashboard, 'Home'],
+  ['create', Plus, 'Create link'],
+  ['manage', Link2, 'Links'],
+  ['analytics', BarChart3, 'Analytics'],
+  ['settings', Settings, 'Settings'],
+]
+
 function Sidebar({ page, setPage, open, onLogout }) {
-  const nav = [
-    ['dashboard', LayoutDashboard, 'Dashboard'], ['create', Link2, 'Create Short URL'],
-    ['manage', Link2, 'Manage Links'], ['analytics', BarChart3, 'Analytics'], ['settings', Settings, 'Settings'],
-  ]
   return (
     <aside className={`sidebar ${open ? 'open' : ''}`}>
       <Logo />
-      <button className="btn-primary sidebar-cta" onClick={() => setPage('create')}><Plus size={16} /> New link</button>
-      <p className="nav-section">Menu</p>
+      <button type="button" className="btn-primary sidebar-cta" onClick={() => setPage('create')}>
+        <Plus size={16} strokeWidth={2} /> New link
+      </button>
+      <p className="nav-section">Workspace</p>
       <nav aria-label="Primary">
-        {nav.map(([id, Icon, label]) => (
-          <button key={id} className={page === id ? 'nav-item active' : 'nav-item'} onClick={() => setPage(id)} aria-current={page === id ? 'page' : undefined}>
+        {NAV_ITEMS.map(([id, Icon, label]) => (
+          <button
+            key={id}
+            type="button"
+            className={page === id ? 'nav-item active' : 'nav-item'}
+            onClick={() => setPage(id)}
+            aria-current={page === id ? 'page' : undefined}
+          >
             {page === id && <span className="nav-pill" aria-hidden="true" />}
-            <span className="nav-label"><Icon size={18} /> {label}</span>
+            <span className="nav-label"><Icon size={18} strokeWidth={1.85} /> {label}</span>
           </button>
         ))}
       </nav>
       <div className="sidebar-foot">
-        <button className="nav-item logout" onClick={onLogout}><span className="nav-label"><LogOut size={18} /> Logout</span></button>
+        <button type="button" className="nav-item logout" onClick={onLogout}>
+          <span className="nav-label"><LogOut size={18} strokeWidth={1.85} /> Log out</span>
+        </button>
         <p className="sidebar-meta">
-          Made by Sujal Kathait · <a href="https://github.com/Sujalkathait/shortly" target="_blank" rel="noreferrer" className="link-btn">GitHub</a>
+          Made by Sujal Kathait ·{' '}
+          <a href="https://github.com/Sujalkathait/shortly" target="_blank" rel="noreferrer">GitHub</a>
         </p>
       </div>
     </aside>

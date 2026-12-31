@@ -1,7 +1,6 @@
-'use client'
-
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { BarChart3, Check, LayoutDashboard, Link2, Plus, Settings } from 'lucide-react'
+import { LandingPage } from './features/landing/LandingPage.jsx'
 import { AuthPage } from './features/auth/AuthPage.jsx'
 import { FullScreenLoader, PageSkeleton } from './components/Loaders.jsx'
 import { PageBoundary } from './components/PageBoundary.jsx'
@@ -17,13 +16,37 @@ const ManageLinksPage = lazy(() => import('./features/links/ManageLinksPage.jsx'
 const AnalyticsPage = lazy(() => import('./features/analytics/AnalyticsPage.jsx').then(m => ({ default: m.AnalyticsPage })))
 const SettingsPage = lazy(() => import('./features/settings/SettingsPage.jsx').then(m => ({ default: m.SettingsPage })))
 
+function viewFromPath() {
+  if (typeof window === 'undefined') return 'landing'
+  const p = window.location.pathname.toLowerCase()
+  if (p === '/login') return 'login'
+  if (p === '/signup') return 'signup'
+  return 'landing'
+}
+
 export default function ShortlyApp() {
   const [booting, setBooting] = useState(true)
   const [authed, setAuthed] = useState(false)
+  const [publicView, setPublicView] = useState(viewFromPath)
+
+  const navigatePublic = view => {
+    setPublicView(view)
+    if (typeof window !== 'undefined') {
+      const target = view === 'login' ? '/login' : view === 'signup' ? '/signup' : '/'
+      if (window.location.pathname !== target) window.history.pushState(null, '', target)
+      window.scrollTo({ top: 0, behavior: 'auto' })
+    }
+  }
+
+  useEffect(() => {
+    const onPop = () => setPublicView(viewFromPath())
+    window.addEventListener('popstate', onPop)
+    return () => window.removeEventListener('popstate', onPop)
+  }, [])
   const [user, setUser] = useState(null)
   const [page, setPage] = useState('dashboard')
   const [prevPage, setPrevPage] = useState('dashboard')
-  const [theme, setTheme] = useState('dark')
+  const [theme, setTheme] = useState('light')
   const [defaultRange, setDefaultRange] = useState('7D')
   const [links, setLinks] = useState([])
   const [toast, setToast] = useState('')
@@ -97,7 +120,7 @@ export default function ShortlyApp() {
 
   useEffect(() => {
     if (!toast) return
-    const t = setTimeout(() => setToast(''), 2600)
+    const t = setTimeout(() => setToast(''), 2800)
     return () => clearTimeout(t)
   }, [toast])
 
@@ -123,7 +146,10 @@ export default function ShortlyApp() {
     const { links: mine } = await api.links()
     setLinks(mine.map(normalizeLink))
     setAuthed(true)
-    setToast(`Welcome back, ${data.user.name}`)
+    if (typeof window !== 'undefined' && window.location.pathname !== '/') {
+      window.history.replaceState(null, '', '/')
+    }
+    setToast(`Welcome, ${data.user.name}`)
   }
 
   async function handleAuth(kind, { name, email, password }) {
@@ -143,8 +169,10 @@ export default function ShortlyApp() {
     setUser(null)
     setLinks([])
     setAuthed(false)
+    setPublicView('landing')
     setPage('dashboard')
     setPrevPage('dashboard')
+    setToast('Signed out')
   }
 
   async function handleDeleteAccount() {
@@ -154,6 +182,7 @@ export default function ShortlyApp() {
     setLinks([])
     setUser(null)
     setAuthed(false)
+    setPublicView('landing')
     setPage('dashboard')
     setPrevPage('dashboard')
     setToast('Your account and links have been deleted')
@@ -165,38 +194,85 @@ export default function ShortlyApp() {
       {booting ? (
         <FullScreenLoader text="Opening your workspace" />
       ) : !authed ? (
-        <AuthPage key="auth" theme={theme} setTheme={setTheme} onAuth={handleAuth} />
+        publicView === 'landing' ? (
+          <LandingPage
+            theme={theme}
+            setTheme={setTheme}
+            onOpenAuth={mode => navigatePublic(mode)}
+          />
+        ) : (
+          <AuthPage
+            key={publicView}
+            theme={theme}
+            setTheme={setTheme}
+            initialMode={publicView === 'signup' ? 'signup' : 'login'}
+            onBackHome={() => navigatePublic('landing')}
+            onAuth={handleAuth}
+          />
+        )
       ) : (
         <div className="shell css-fade-in">
           <Sidebar page={page} setPage={go} open={sidebarOpen} onLogout={handleLogout} />
-          {sidebarOpen && <button className="scrim" aria-label="Close menu" onClick={() => setSidebarOpen(false)} />}
+          {sidebarOpen && <button type="button" className="scrim" aria-label="Close menu" onClick={() => setSidebarOpen(false)} />}
           <div className="main-col">
-            <Topbar search={globalSearch} setSearch={v => { setGlobalSearch(v); if (v) go('manage') }}
-              theme={theme} setTheme={setTheme} onMenu={() => setSidebarOpen(true)}
-              go={go} setSettingsSection={setSettingsSection} links={links} user={user}
+            <Topbar
+              page={page}
+              search={globalSearch}
+              setSearch={v => { setGlobalSearch(v); if (v) go('manage') }}
+              theme={theme}
+              setTheme={setTheme}
+              onMenu={() => setSidebarOpen(true)}
+              go={go}
+              setSettingsSection={setSettingsSection}
+              links={links}
+              user={user}
               onLogout={handleLogout}
             />
             <main id="main-content" tabIndex={-1} key={page} className="content css-fade-up">
               <PageBoundary>
                 <Suspense fallback={<PageSkeleton />}>
-                  {page === 'dashboard' && <DashboardPage user={user} defaultRange={defaultRange} links={links} go={go} copy={copy} shortUrl={shortUrl} />}
+                  {page === 'dashboard' && <DashboardPage user={user} defaultRange={defaultRange} links={links} go={go} setSettingsSection={setSettingsSection} copy={copy} shortUrl={shortUrl} />}
                   {page === 'create' && <CreateLinkPage links={links} setLinks={setLinks} copy={copy} shortUrl={shortUrl} go={go} goBack={goBack} />}
-                  {page === 'manage' && <ManageLinksPage links={links} setLinks={setLinks} query={globalSearch} setQuery={setGlobalSearch} copy={copy} shortUrl={shortUrl} setToast={setToast} go={go} />}
+                  {page === 'manage' && <ManageLinksPage user={user} links={links} setLinks={setLinks} query={globalSearch} setQuery={setGlobalSearch} copy={copy} shortUrl={shortUrl} setToast={setToast} go={go} />}
                   {page === 'analytics' && <AnalyticsPage defaultRange={defaultRange} links={links} />}
-                  {page === 'settings' && <SettingsPage setToast={setToast} theme={theme} setTheme={setTheme} defaultRange={defaultRange} setDefaultRange={updateDefaultRange} links={links}
-                    user={user} setUser={setUser}
-                    section={settingsSection} setSection={setSettingsSection}
-                    onDeleteAccount={handleDeleteAccount} goBack={goBack} />}
+                  {page === 'settings' && (
+                    <SettingsPage
+                      setToast={setToast}
+                      theme={theme}
+                      setTheme={setTheme}
+                      defaultRange={defaultRange}
+                      setDefaultRange={updateDefaultRange}
+                      links={links}
+                      user={user}
+                      setUser={setUser}
+                      section={settingsSection}
+                      setSection={setSettingsSection}
+                      onLogout={handleLogout}
+                      onDeleteAccount={handleDeleteAccount}
+                      goBack={goBack}
+                    />
+                  )}
                 </Suspense>
               </PageBoundary>
             </main>
           </div>
-          <nav className="mobile-nav" aria-label="Primary">
-            {[['dashboard', LayoutDashboard, 'Home'], ['create', Plus, 'Create'], ['manage', Link2, 'Links'],
-              ['analytics', BarChart3, 'Stats'], ['settings', Settings, 'Settings']].map(([id, Icon, label]) => (
-              <button key={id} className={page === id ? 'active' : ''} aria-current={page === id ? 'page' : undefined}
-                onClick={() => go(id)}>
-                <Icon size={20} /><span>{label}</span>
+          <nav className="mobile-nav" aria-label="Mobile primary">
+            {[
+              ['dashboard', LayoutDashboard, 'Home'],
+              ['create', Plus, 'Create'],
+              ['manage', Link2, 'Links'],
+              ['analytics', BarChart3, 'Stats'],
+              ['settings', Settings, 'Settings'],
+            ].map(([id, Icon, label]) => (
+              <button
+                key={id}
+                type="button"
+                className={page === id ? 'active' : ''}
+                aria-current={page === id ? 'page' : undefined}
+                onClick={() => go(id)}
+              >
+                <Icon size={20} strokeWidth={1.85} />
+                <span>{label}</span>
               </button>
             ))}
           </nav>
@@ -205,7 +281,7 @@ export default function ShortlyApp() {
 
       {toast && (
         <div className="toast css-toast-in" role="status">
-          <Check size={16} /> {toast}
+          <Check size={16} strokeWidth={2.2} /> {toast}
         </div>
       )}
     </>
