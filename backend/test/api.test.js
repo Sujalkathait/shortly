@@ -78,22 +78,6 @@ test('signup starts empty, create link with alias, duplicate alias rejected, red
   assert.equal(missing.status, 404)
 })
 
-test('GraphQL shares the same link and analytics services', async () => {
-  const login = await call('/api/auth/login', {
-    method: 'POST',
-    body: { email: 'test@example.com', password: 'password123' },
-  })
-  const token = login.data.token
-  const gql = await call('/graphql', {
-    method: 'POST',
-    token,
-    body: { query: '{ me { name } links { code clicks } analytics(days: 7) { totalUrls totalClicks } }' },
-  })
-  assert.equal(gql.status, 200)
-  assert.equal(gql.data.data.me.name, 'Test User')
-  assert.equal(gql.data.data.analytics.totalClicks, 1)
-})
-
 test('login rejects wrong password; change password + sessions + delete account', async () => {
   const wrong = await call('/api/auth/login', {
     method: 'POST',
@@ -138,7 +122,7 @@ test('unauthenticated requests are rejected', async () => {
   assert.equal((await call('/api/analytics')).status, 401)
 })
 
-test('security guards block SSRF, traversal, deep GraphQL, CSV injection, and set headers', async () => {
+test('security guards block SSRF, traversal, CSV injection, and set headers', async () => {
   const health = await call('/api/health')
   assert.equal(health.headers.get('x-content-type-options'), 'nosniff')
   assert.equal(health.headers.get('x-frame-options'), 'DENY')
@@ -171,14 +155,6 @@ test('security guards block SSRF, traversal, deep GraphQL, CSV injection, and se
     const res = await call('/api/links', { method: 'POST', token, body: { url } })
     assert.equal(res.status, 400, `Expected SSRF block for ${url}`)
   }
-
-  // GraphQL deep nesting blocked
-  const deepGql = await call('/graphql', {
-    method: 'POST',
-    token,
-    body: { query: '{ a { b { c { d { e { f } } } } } }' },
-  })
-  assert.equal(deepGql.status, 400)
 
   // CSV formula injection neutralized
   await call('/api/links', {

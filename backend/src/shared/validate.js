@@ -1,8 +1,8 @@
 import { ValidationError } from './errors.js'
 
 export const RESERVED_CODES = new Set([
-  'api', 'graphql', 'login', 'signup', 'dashboard', 'create', 'manage', 'analytics', 'settings',
-  'admin', 'health', 'assets', 'favicon.ico', 'robots.txt', 'sitemap.xml', '_next',
+  'api', 'login', 'signup', 'dashboard', 'create', 'manage', 'analytics', 'settings',
+  'admin', 'health', 'assets', 'favicon.ico', 'robots.txt', 'sitemap.xml',
 ])
 
 const PRIVATE_IP_PATTERNS = [

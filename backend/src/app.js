@@ -20,7 +20,6 @@ import { createAnalyticsRoutes } from './modules/analytics/analytics.routes.js'
 import { createWebhookRepository } from './modules/webhooks/webhook.repository.js'
 import { createWebhookService } from './modules/webhooks/webhook.service.js'
 import { createWebhookRoutes } from './modules/webhooks/webhook.routes.js'
-import { createGraphqlHandler } from './modules/graphql/graphql.handler.js'
 
 /**
  * Composition root (Dependency Inversion):
@@ -61,7 +60,6 @@ export function createApp({ dbPath, cache: customCache } = {}) {
       createWebhookRoutes({ webhookService }),
     ],
     redirectRoutes: createRedirectRoutes({ linkRepo, clickRepo, cache, webhookService }),
-    graphqlHandler: createGraphqlHandler({ authService, accountService, linksService, analyticsService }),
   })
 
   const server = createServer(handler)

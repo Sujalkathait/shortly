@@ -1,12 +1,10 @@
-import { fileURLToPath } from 'node:url'
 import { createSqliteAdapter } from './sqliteAdapter.js'
 import { createNeonAdapter } from './neonAdapter.js'
 
-/** Factory selecting SQLite (local/test) or Neon Postgres (production). */
+/** Factory selecting Neon Postgres (default) or explicit in-memory SQLite (tests). */
 export function createDb({ dbPath, databaseUrl = process.env.DATABASE_URL } = {}) {
   if (dbPath) return createSqliteAdapter(dbPath)
   if (databaseUrl) return createNeonAdapter(databaseUrl)
-  const path = process.env.SQLITE_PATH || process.env.SHORTLY_DB ||
-    fileURLToPath(new URL('../../data/shortly.db', import.meta.url))
-  return createSqliteAdapter(path)
+  if (process.env.SQLITE_PATH) return createSqliteAdapter(process.env.SQLITE_PATH)
+  throw new Error('DATABASE_URL is required for Neon Postgres (set it in backend/.env).')
 }
