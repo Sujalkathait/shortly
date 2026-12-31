@@ -1,7 +1,14 @@
 import { useEffect, useState } from 'react'
+import { useForm } from 'react-hook-form'
+import { zodResolver } from '@hookform/resolvers/zod'
+import { motion } from 'motion/react'
 import { ArrowLeft, ArrowRight, Eye, EyeOff, Lock, Mail, Moon, Sun, UserPlus, X } from 'lucide-react'
+import { LuGithub } from 'react-icons/lu'
 import { Logo } from '../../components/Logo.jsx'
-import { Spinner } from '../../components/Loaders.jsx'
+import { Button } from '../../components/ui/Button.jsx'
+import { Checkbox } from '../../components/ui/Controls.jsx'
+import { FormField, Input } from '../../components/ui/Field.jsx'
+import { forgotSchema, loginSchema, signupSchema } from '../../lib/validation.js'
 import { api } from '../../services/api.js'
 
 const REPO_URL = 'https://github.com/Sujalkathait/shortly'
@@ -9,49 +16,56 @@ const REPO_URL = 'https://github.com/Sujalkathait/shortly'
 function AuthPage({ theme, setTheme, onAuth, initialMode = 'login', onBackHome }) {
   const [mode, setMode] = useState(initialMode)
   const [showPw, setShowPw] = useState(false)
-  const [email, setEmail] = useState('')
-  const [pw, setPw] = useState('')
-  const [name, setName] = useState('')
-  const [error, setError] = useState('')
+  const [remember, setRemember] = useState(true)
+  const [serverError, setServerError] = useState('')
   const [notice, setNotice] = useState('')
-  const [busy, setBusy] = useState(false)
+
+  const activeSchema = mode === 'signup' ? signupSchema : mode === 'forgot' ? forgotSchema : loginSchema
+
+  const {
+    register,
+    handleSubmit,
+    reset,
+    formState: { errors, isSubmitting },
+  } = useForm({
+    resolver: zodResolver(activeSchema),
+    defaultValues: { name: '', email: '', password: '' },
+  })
 
   useEffect(() => {
     setMode(initialMode)
-    setError('')
+    setServerError('')
     setNotice('')
     setShowPw(false)
-  }, [initialMode])
+    reset({ name: '', email: '', password: '' })
+  }, [initialMode, reset])
 
   const switchMode = next => {
     setMode(next)
-    setError('')
+    setServerError('')
     setNotice('')
     setShowPw(false)
+    reset({ name: '', email: '', password: '' })
   }
 
-  const submit = async e => {
-    e.preventDefault()
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return setError('Enter a valid email address.')
+  const onSubmit = async values => {
+    setServerError('')
+    setNotice('')
     if (mode === 'forgot') {
-      setError('')
-      setNotice('')
-      setBusy(true)
       try {
-        const r = await api.forgot(email)
-        setNotice(r.message)
-      } catch (err) { setError(err.message) }
-      setBusy(false)
+        const res = await api.forgot(values.email)
+        setNotice(res.message)
+      } catch (err) {
+        setServerError(err.message)
+      }
       return
     }
-    if (pw.length < (mode === 'signup' ? 8 : 6)) return setError(`Password must be at least ${mode === 'signup' ? 8 : 6} characters.`)
-    if (mode === 'signup' && name.trim().length < 2) return setError('Enter your name.')
-    setError('')
-    setNotice('')
-    setBusy(true)
-    const err = await onAuth(mode, { name, email, password: pw })
-    setBusy(false)
-    if (err) setError(err)
+    const err = await onAuth(mode, {
+      name: values.name || '',
+      email: values.email,
+      password: values.password || '',
+    })
+    if (err) setServerError(err)
   }
 
   return (
@@ -69,9 +83,9 @@ function AuthPage({ theme, setTheme, onAuth, initialMode = 'login', onBackHome }
         </div>
         <div className="auth-top-actions">
           {onBackHome && (
-            <button type="button" className="btn-ghost" onClick={onBackHome}>
+            <Button variant="ghost" onClick={onBackHome}>
               <ArrowLeft size={16} strokeWidth={1.85} /> Home
-            </button>
+            </Button>
           )}
           <button
             type="button"
@@ -82,9 +96,9 @@ function AuthPage({ theme, setTheme, onAuth, initialMode = 'login', onBackHome }
             {theme === 'dark' ? <Sun size={18} strokeWidth={1.85} /> : <Moon size={18} strokeWidth={1.85} />}
           </button>
           {mode !== 'login' && (
-            <button type="button" className="btn-outline" onClick={() => switchMode('login')}>
+            <Button variant="outline" onClick={() => switchMode('login')}>
               <ArrowLeft size={16} strokeWidth={1.85} /> Back to Log in
-            </button>
+            </Button>
           )}
         </div>
       </header>
@@ -104,7 +118,13 @@ function AuthPage({ theme, setTheme, onAuth, initialMode = 'login', onBackHome }
           </ul>
         </section>
 
-        <section className="auth-card css-fade-up" aria-label="Authentication">
+        <motion.section
+          className="auth-card"
+          aria-label="Authentication"
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.22 }}
+        >
           {mode !== 'login' ? (
             <div className="auth-card-nav">
               <button type="button" className="back-btn" onClick={() => switchMode('login')}>
@@ -134,60 +154,80 @@ function AuthPage({ theme, setTheme, onAuth, initialMode = 'login', onBackHome }
                 : 'Enter your account email to request a reset link'}
           </p>
 
-          <form onSubmit={submit} noValidate>
+          <form onSubmit={handleSubmit(onSubmit)} noValidate>
             {mode === 'signup' && (
-              <label className="form-label">Full Name
-                <span className="field">
-                  <UserPlus size={18} strokeWidth={1.85} />
-                  <input value={name} onChange={e => setName(e.target.value)} placeholder="Your full name" autoComplete="name" autoFocus />
-                </span>
-              </label>
+              <FormField label="Full Name" error={errors.name?.message}>
+                <Input
+                  icon={UserPlus}
+                  placeholder="Your full name"
+                  autoComplete="name"
+                  error={errors.name?.message}
+                  {...register('name')}
+                />
+              </FormField>
             )}
-            <label className="form-label">Email Address
-              <span className="field">
-                <Mail size={18} strokeWidth={1.85} />
-                <input type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="you@example.com" autoComplete="email" autoFocus={mode !== 'signup'} />
-              </span>
-            </label>
+
+            <FormField label="Email Address" error={errors.email?.message}>
+              <Input
+                icon={Mail}
+                type="email"
+                placeholder="you@example.com"
+                autoComplete="email"
+                error={errors.email?.message}
+                {...register('email')}
+              />
+            </FormField>
+
             {mode !== 'forgot' && (
-              <label className="form-label">Password
-                <span className="field">
-                  <Lock size={18} strokeWidth={1.85} />
-                  <input type={showPw ? 'text' : 'password'} value={pw} onChange={e => setPw(e.target.value)} placeholder={mode === 'signup' ? 'At least 8 characters' : 'Enter your password'} autoComplete={mode === 'login' ? 'current-password' : 'new-password'} />
-                  <button type="button" className="eye" aria-label={showPw ? 'Hide password' : 'Show password'} onClick={() => setShowPw(!showPw)}>
-                    {showPw ? <EyeOff size={18} strokeWidth={1.85} /> : <Eye size={18} strokeWidth={1.85} />}
-                  </button>
-                </span>
-              </label>
+              <FormField label="Password" error={errors.password?.message}>
+                <Input
+                  icon={Lock}
+                  type={showPw ? 'text' : 'password'}
+                  placeholder={mode === 'signup' ? 'At least 8 characters' : 'Enter your password'}
+                  autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
+                  error={errors.password?.message}
+                  suffix={(
+                    <button type="button" className="eye" aria-label={showPw ? 'Hide password' : 'Show password'} onClick={() => setShowPw(v => !v)}>
+                      {showPw ? <EyeOff size={18} strokeWidth={1.85} /> : <Eye size={18} strokeWidth={1.85} />}
+                    </button>
+                  )}
+                  {...register('password')}
+                />
+              </FormField>
             )}
-            {error && <p className="error" role="alert">{error}</p>}
+
+            {serverError && <p className="error" role="alert">{serverError}</p>}
             {notice && <p className="success" role="status">{notice}</p>}
+
             {mode === 'login' && (
               <div className="auth-row">
-                <label className="check"><input type="checkbox" defaultChecked /> Remember me</label>
+                <Checkbox checked={remember} onChange={setRemember} label="Remember me" />
                 <button type="button" className="link-btn" onClick={() => switchMode('forgot')}>Forgot password?</button>
               </div>
             )}
-            <button className="btn-primary big" type="submit" disabled={busy}>
-              {busy ? <Spinner size={16} label="Submitting" /> : <ArrowRight size={18} strokeWidth={1.85} />}
-              {busy ? 'Please wait…' : mode === 'login' ? 'Log in' : mode === 'signup' ? 'Create Account' : 'Send Reset Link'}
-            </button>
+
+            <Button variant="primary" size="lg" type="submit" loading={isSubmitting}>
+              {!isSubmitting && <ArrowRight size={17} strokeWidth={1.85} />}
+              {isSubmitting ? 'Please wait…' : mode === 'login' ? 'Log in' : mode === 'signup' ? 'Create Account' : 'Send Reset Link'}
+            </Button>
           </form>
 
-          <p className="muted center small" style={{ marginTop: '1.25rem' }}>
+          <p className="muted center small" style={{ marginTop: '16px' }}>
             {mode === 'login' ? (
               <>Don&apos;t have an account? <button type="button" className="link-btn strong" onClick={() => switchMode('signup')}>Sign Up →</button></>
             ) : (
               <>Already have an account? <button type="button" className="link-btn strong" onClick={() => switchMode('login')}>Back to Log in</button></>
             )}
           </p>
-        </section>
+        </motion.section>
       </div>
 
       <footer className="auth-footer">
         <span className="muted small">
           Made by <strong>Sujal Kathait</strong> ·{' '}
-          <a href={REPO_URL} target="_blank" rel="noreferrer" className="link-btn">GitHub</a>
+          <a href={REPO_URL} target="_blank" rel="noreferrer" className="link-btn">
+            <LuGithub size={14} style={{ marginRight: '5px' }} /> GitHub
+          </a>
         </span>
       </footer>
     </main>

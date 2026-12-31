@@ -16,9 +16,18 @@ import {
 } from 'lucide-react'
 import { TrendChart } from '../../components/TrendChart.jsx'
 import { PageSkeleton } from '../../components/Loaders.jsx'
+import { Badge } from '../../components/ui/Badge.jsx'
+import { Button } from '../../components/ui/Button.jsx'
+import { RadioGroup } from '../../components/ui/Controls.jsx'
 import { useAnalytics } from '../../hooks/useAnalytics.js'
 import { useGsapDashboardMotion } from '../../lib/gsap.js'
 import { exportLinksCsv, timeAgo } from '../../lib/format.js'
+
+const RANGE_OPTIONS = [
+  { value: '7D', label: '7D' },
+  { value: '14D', label: '14D' },
+  { value: '30D', label: '30D' },
+]
 
 function BreakdownCard({ title, icon: Icon, rows, empty }) {
   return (
@@ -55,7 +64,7 @@ function AnalyticsPage({ defaultRange = '7D', links }) {
       <section className="card page-loading">
         <h1>Analytics</h1>
         <p className="error" role="alert">Could not load analytics. {error}</p>
-        <button type="button" className="btn-ghost" onClick={retry}><RefreshCw size={15} strokeWidth={1.85} /> Try again</button>
+        <Button variant="ghost" onClick={retry}><RefreshCw size={15} strokeWidth={1.85} /> Try again</Button>
       </section>
     )
   }
@@ -96,14 +105,10 @@ function AnalyticsPage({ defaultRange = '7D', links }) {
           <p className="muted">{total} total clicks across {links.length} links</p>
         </div>
         <div className="page-head-actions">
-          <div className="seg" role="group" aria-label="Analytics range">
-            {['7D', '14D', '30D'].map(r => (
-              <button key={r} type="button" className={range === r ? 'active' : ''} aria-pressed={range === r} onClick={() => setRange(r)}>{r}</button>
-            ))}
-          </div>
-          <button type="button" className="btn-primary" disabled={!links.length} onClick={() => exportLinksCsv(links)}>
+          <RadioGroup value={range} onChange={setRange} options={RANGE_OPTIONS} ariaLabel="Analytics range" />
+          <Button variant="primary" disabled={!links.length} onClick={() => exportLinksCsv(links)}>
             <Download size={15} strokeWidth={1.85} /> Export CSV
-          </button>
+          </Button>
         </div>
       </div>
 
@@ -129,7 +134,7 @@ function AnalyticsPage({ defaultRange = '7D', links }) {
         <section className="card">
           <div className="card-head">
             <h2><Clock3 size={17} strokeWidth={1.85} /> Activity by Hour</h2>
-            <span className="amber-badge">Peak {hourLabel(peakHour.hour)}</span>
+            <Badge variant="amber">Peak {hourLabel(peakHour.hour)}</Badge>
           </div>
           <div className="hour-bars" role="img" aria-label={`Clicks by hour, peak at ${hourLabel(peakHour.hour)}`}>
             {a.hourly.map(h => (
@@ -187,7 +192,7 @@ function AnalyticsPage({ defaultRange = '7D', links }) {
             <ul className="recent rich">
               {a.recentClicks.slice(0, 6).map((c, i) => (
                 <li key={`${c.code}-${c.created_at}-${i}`}>
-                  <span className="activity-dot" aria-hidden="true" />
+                  <MousePointerClick size={15} strokeWidth={1.85} className="activity-icon" aria-hidden="true" />
                   <span className="recent-main">
                     <strong>{c.title}</strong>
                     <small className="muted">{c.browser} · {c.os} · {c.referrer || 'Direct'}</small>

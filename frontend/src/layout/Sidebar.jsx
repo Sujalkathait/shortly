@@ -1,5 +1,7 @@
 import { BarChart3, LayoutDashboard, Link2, LogOut, Plus, Settings } from 'lucide-react'
+import { LuGithub } from 'react-icons/lu'
 import { Logo } from '../components/Logo.jsx'
+import { Button } from '../components/ui/Button.jsx'
 
 const NAV_ITEMS = [
   ['dashboard', LayoutDashboard, 'Home'],
@@ -13,9 +15,9 @@ function Sidebar({ page, setPage, open, onLogout }) {
   return (
     <aside className={`sidebar ${open ? 'open' : ''}`}>
       <Logo />
-      <button type="button" className="btn-primary sidebar-cta" onClick={() => setPage('create')}>
+      <Button variant="primary" className="sidebar-cta" onClick={() => setPage('create')}>
         <Plus size={16} strokeWidth={2} /> New link
-      </button>
+      </Button>
       <p className="nav-section">Workspace</p>
       <nav aria-label="Primary">
         {NAV_ITEMS.map(([id, Icon, label]) => (
@@ -37,7 +39,9 @@ function Sidebar({ page, setPage, open, onLogout }) {
         </button>
         <p className="sidebar-meta">
           Made by Sujal Kathait ·{' '}
-          <a href="https://github.com/Sujalkathait/shortly" target="_blank" rel="noreferrer">GitHub</a>
+          <a href="https://github.com/Sujalkathait/shortly" target="_blank" rel="noreferrer">
+            <LuGithub size={12} style={{ verticalAlign: '-1px', marginRight: '3px' }} />GitHub
+          </a>
         </p>
       </div>
     </aside>

@@ -1,7 +1,9 @@
-import { lazy, Suspense, useEffect, useState } from 'react'
-import { BarChart3, Check, LayoutDashboard, Link2, Plus, Settings } from 'lucide-react'
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
+import { MotionConfig } from 'motion/react'
+import { ToastContainer, toast } from 'react-toastify'
+import 'react-toastify/dist/ReactToastify.css'
+import { BarChart3, LayoutDashboard, Link2, Plus, Settings } from 'lucide-react'
 import { LandingPage } from './features/landing/LandingPage.jsx'
-import { AuthPage } from './features/auth/AuthPage.jsx'
 import { FullScreenLoader, PageSkeleton } from './components/Loaders.jsx'
 import { PageBoundary } from './components/PageBoundary.jsx'
 import { Sidebar } from './layout/Sidebar.jsx'
@@ -9,6 +11,8 @@ import { Topbar } from './layout/Topbar.jsx'
 import { normalizeLink } from './lib/format.js'
 import { invalidateAnalyticsCache } from './hooks/useAnalytics.js'
 import { api, tokenStore, checkBackend } from './services/api.js'
+
+const AuthPage = lazy(() => import('./features/auth/AuthPage.jsx').then(m => ({ default: m.AuthPage })))
 
 const DashboardPage = lazy(() => import('./features/dashboard/DashboardPage.jsx').then(m => ({ default: m.DashboardPage })))
 const CreateLinkPage = lazy(() => import('./features/links/CreateLinkPage.jsx').then(m => ({ default: m.CreateLinkPage })))
@@ -28,6 +32,21 @@ export default function ShortlyApp() {
   const [booting, setBooting] = useState(true)
   const [authed, setAuthed] = useState(false)
   const [publicView, setPublicView] = useState(viewFromPath)
+  const [user, setUser] = useState(null)
+  const [page, setPage] = useState('dashboard')
+  const [prevPage, setPrevPage] = useState('dashboard')
+  const [theme, setTheme] = useState('light')
+  const [defaultRange, setDefaultRange] = useState('7D')
+  const [links, setLinks] = useState([])
+  const [globalSearch, setGlobalSearch] = useState('')
+  const [sidebarOpen, setSidebarOpen] = useState(false)
+  const [settingsSection, setSettingsSection] = useState('profile')
+
+  const notify = useCallback((msg, type = 'success') => {
+    if (!msg) return
+    if (type === 'error') toast.error(msg)
+    else toast.success(msg)
+  }, [])
 
   const navigatePublic = view => {
     setPublicView(view)
@@ -43,16 +62,6 @@ export default function ShortlyApp() {
     window.addEventListener('popstate', onPop)
     return () => window.removeEventListener('popstate', onPop)
   }, [])
-  const [user, setUser] = useState(null)
-  const [page, setPage] = useState('dashboard')
-  const [prevPage, setPrevPage] = useState('dashboard')
-  const [theme, setTheme] = useState('light')
-  const [defaultRange, setDefaultRange] = useState('7D')
-  const [links, setLinks] = useState([])
-  const [toast, setToast] = useState('')
-  const [globalSearch, setGlobalSearch] = useState('')
-  const [sidebarOpen, setSidebarOpen] = useState(false)
-  const [settingsSection, setSettingsSection] = useState('profile')
 
   const go = next => {
     setPage(current => {
@@ -119,12 +128,6 @@ export default function ShortlyApp() {
   }
 
   useEffect(() => {
-    if (!toast) return
-    const t = setTimeout(() => setToast(''), 2800)
-    return () => clearTimeout(t)
-  }, [toast])
-
-  useEffect(() => {
     const onKey = e => { if (e.key === 'Escape') setSidebarOpen(false) }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
@@ -132,7 +135,7 @@ export default function ShortlyApp() {
 
   const copy = async (text, msg = 'Link copied to clipboard') => {
     try { await navigator.clipboard.writeText(text) } catch { /* clipboard unavailable */ }
-    setToast(msg)
+    notify(msg)
   }
 
   const shortUrl = l => {
@@ -149,7 +152,7 @@ export default function ShortlyApp() {
     if (typeof window !== 'undefined' && window.location.pathname !== '/') {
       window.history.replaceState(null, '', '/')
     }
-    setToast(`Welcome, ${data.user.name}`)
+    notify(`Welcome, ${data.user.name}`)
   }
 
   async function handleAuth(kind, { name, email, password }) {
@@ -172,7 +175,7 @@ export default function ShortlyApp() {
     setPublicView('landing')
     setPage('dashboard')
     setPrevPage('dashboard')
-    setToast('Signed out')
+    notify('Signed out')
   }
 
   async function handleDeleteAccount() {
@@ -185,11 +188,11 @@ export default function ShortlyApp() {
     setPublicView('landing')
     setPage('dashboard')
     setPrevPage('dashboard')
-    setToast('Your account and links have been deleted')
+    notify('Your account and links have been deleted')
   }
 
   return (
-    <>
+    <MotionConfig reducedMotion="user">
       <a className="skip-link" href="#main-content">Skip to content</a>
       {booting ? (
         <FullScreenLoader text="Opening your workspace" />
@@ -201,14 +204,16 @@ export default function ShortlyApp() {
             onOpenAuth={mode => navigatePublic(mode)}
           />
         ) : (
-          <AuthPage
-            key={publicView}
-            theme={theme}
-            setTheme={setTheme}
-            initialMode={publicView === 'signup' ? 'signup' : 'login'}
-            onBackHome={() => navigatePublic('landing')}
-            onAuth={handleAuth}
-          />
+          <Suspense fallback={<FullScreenLoader text="Loading sign in" />}>
+            <AuthPage
+              key={publicView}
+              theme={theme}
+              setTheme={setTheme}
+              initialMode={publicView === 'signup' ? 'signup' : 'login'}
+              onBackHome={() => navigatePublic('landing')}
+              onAuth={handleAuth}
+            />
+          </Suspense>
         )
       ) : (
         <div className="shell css-fade-in">
@@ -232,12 +237,12 @@ export default function ShortlyApp() {
               <PageBoundary>
                 <Suspense fallback={<PageSkeleton />}>
                   {page === 'dashboard' && <DashboardPage user={user} defaultRange={defaultRange} links={links} go={go} setSettingsSection={setSettingsSection} copy={copy} shortUrl={shortUrl} />}
-                  {page === 'create' && <CreateLinkPage links={links} setLinks={setLinks} copy={copy} shortUrl={shortUrl} go={go} goBack={goBack} />}
-                  {page === 'manage' && <ManageLinksPage user={user} links={links} setLinks={setLinks} query={globalSearch} setQuery={setGlobalSearch} copy={copy} shortUrl={shortUrl} setToast={setToast} go={go} />}
+                  {page === 'create' && <CreateLinkPage links={links} setLinks={setLinks} copy={copy} shortUrl={shortUrl} go={go} goBack={goBack} setToast={notify} />}
+                  {page === 'manage' && <ManageLinksPage user={user} links={links} setLinks={setLinks} query={globalSearch} setQuery={setGlobalSearch} copy={copy} shortUrl={shortUrl} setToast={notify} go={go} />}
                   {page === 'analytics' && <AnalyticsPage defaultRange={defaultRange} links={links} />}
                   {page === 'settings' && (
                     <SettingsPage
-                      setToast={setToast}
+                      setToast={notify}
                       theme={theme}
                       setTheme={setTheme}
                       defaultRange={defaultRange}
@@ -279,11 +284,16 @@ export default function ShortlyApp() {
         </div>
       )}
 
-      {toast && (
-        <div className="toast css-toast-in" role="status">
-          <Check size={16} strokeWidth={2.2} /> {toast}
-        </div>
-      )}
-    </>
+      <ToastContainer
+        position="bottom-center"
+        autoClose={2600}
+        hideProgressBar
+        newestOnTop
+        closeOnClick
+        pauseOnFocusLoss={false}
+        theme={theme === 'dark' ? 'dark' : 'light'}
+        toastClassName="shortly-toast"
+      />
+    </MotionConfig>
   )
 }

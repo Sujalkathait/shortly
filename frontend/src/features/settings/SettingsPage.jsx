@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
+import { useForm } from 'react-hook-form'
+import { zodResolver } from '@hookform/resolvers/zod'
 import {
   ArrowLeft,
   Check,
@@ -14,11 +16,16 @@ import {
   Trash2,
   TriangleAlert,
   UserRound,
-  X,
 } from 'lucide-react'
 import { exportLinksCsv, timeAgo } from '../../lib/format.js'
-import { DotsLoader, Spinner } from '../../components/Loaders.jsx'
+import { DotsLoader } from '../../components/Loaders.jsx'
+import { Badge } from '../../components/ui/Badge.jsx'
+import { Button } from '../../components/ui/Button.jsx'
+import { Checkbox, RadioGroup, Switch } from '../../components/ui/Controls.jsx'
+import { ConfirmDialog } from '../../components/ui/Dialog.jsx'
+import { FormField, Input } from '../../components/ui/Field.jsx'
 import { useGsapScope } from '../../lib/gsap.js'
+import { changePasswordSchema, profileSchema } from '../../lib/validation.js'
 import { api } from '../../services/api.js'
 
 function SettingsPage({
@@ -36,17 +43,22 @@ function SettingsPage({
   onDeleteAccount,
   goBack,
 }) {
-  const [name, setName] = useState(user?.name || '')
-  const [email, setEmail] = useState(user?.email || '')
-  const [profileBusy, setProfileBusy] = useState(false)
   const [profileError, setProfileError] = useState('')
   const [profileDone, setProfileDone] = useState(false)
-
   const [tracking, setTracking] = useState(user?.preferences?.tracking ?? true)
   const [preview, setPreview] = useState(user?.preferences?.preview ?? false)
   const [sessions, setSessions] = useState([])
   const [sessionsLoading, setSessionsLoading] = useState(true)
   const [sessionsError, setSessionsError] = useState('')
+
+  const {
+    register,
+    handleSubmit,
+    formState: { errors, isSubmitting },
+  } = useForm({
+    resolver: zodResolver(profileSchema),
+    defaultValues: { name: user?.name || '', email: user?.email || '' },
+  })
 
   useEffect(() => {
     api.sessions()
@@ -61,22 +73,18 @@ function SettingsPage({
       .finally(() => setSessionsLoading(false))
   }, [])
 
-  const saveProfile = async e => {
-    e.preventDefault()
+  const onSaveProfile = async values => {
     setProfileDone(false)
-    if (name.trim().length < 2) return setProfileError('Name must be at least 2 characters.')
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) return setProfileError('Enter a valid email address.')
     setProfileError('')
-    setProfileBusy(true)
     try {
-      const { user: updated } = await api.updateProfile(name.trim(), email.trim())
+      const { user: updated } = await api.updateProfile(values.name.trim(), values.email.trim())
       setUser(updated)
       setProfileDone(true)
       setToast('Profile saved')
     } catch (err) {
       setProfileError(err.message)
+      setToast(err.message, 'error')
     }
-    setProfileBusy(false)
   }
 
   const savePref = async (key, value, setter) => {
@@ -88,7 +96,7 @@ function SettingsPage({
       setToast('Preference updated')
     } catch (err) {
       setter(prev)
-      setToast(err.message)
+      setToast(err.message, 'error')
     }
   }
 
@@ -126,9 +134,9 @@ function SettingsPage({
           ))}
         </nav>
         {onLogout && (
-          <button type="button" className="btn-ghost settings-logout-btn" onClick={onLogout}>
+          <Button variant="ghost" className="settings-logout-btn" onClick={onLogout}>
             <LogOut size={15} strokeWidth={1.85} /> Log out
-          </button>
+          </Button>
         )}
       </div>
 
@@ -137,19 +145,18 @@ function SettingsPage({
           <section className="card settings">
             <h2>Profile</h2>
             <p className="muted small settings-intro">Update how your name and account email appear in your workspace.</p>
-            <form onSubmit={saveProfile} noValidate>
-              <label className="form-label">Display name
-                <span className="field"><UserRound size={16} strokeWidth={1.85} /><input value={name} onChange={e => setName(e.target.value)} /></span>
-              </label>
-              <label className="form-label">Email address
-                <span className="field"><Mail size={16} strokeWidth={1.85} /><input type="email" value={email} onChange={e => setEmail(e.target.value)} /></span>
-              </label>
+            <form onSubmit={handleSubmit(onSaveProfile)} noValidate>
+              <FormField label="Display name" error={errors.name?.message}>
+                <Input icon={UserRound} error={errors.name?.message} {...register('name')} />
+              </FormField>
+              <FormField label="Email address" error={errors.email?.message}>
+                <Input icon={Mail} type="email" error={errors.email?.message} {...register('email')} />
+              </FormField>
               {profileError && <p className="error" role="alert">{profileError}</p>}
               {profileDone && <p className="success" role="status"><Check size={15} strokeWidth={2.2} /> Profile saved.</p>}
-              <button className="btn-primary settings-save" type="submit" disabled={profileBusy}>
-                {profileBusy ? <Spinner size={15} label="Saving profile" /> : null}
-                {profileBusy ? 'Saving…' : 'Save changes'}
-              </button>
+              <Button variant="primary" className="settings-save" type="submit" loading={isSubmitting}>
+                {isSubmitting ? 'Saving…' : 'Save changes'}
+              </Button>
             </form>
 
             <div className="settings-block">
@@ -168,21 +175,21 @@ function SettingsPage({
                       <p className="muted small">{s.where} · {s.when}</p>
                     </div>
                     {s.current ? (
-                      <span className="success-badge">Current</span>
+                      <Badge variant="success">Current</Badge>
                     ) : (
-                      <button
-                        type="button"
-                        className="btn-ghost small-btn"
+                      <Button
+                        variant="ghost"
+                        size="sm"
                         onClick={async () => {
                           try {
                             await api.revokeSession(s.id)
                             setSessions(prev => prev.filter(x => x.id !== s.id))
                             setToast('Session signed out')
-                          } catch (err) { setToast(err.message) }
+                          } catch (err) { setToast(err.message, 'error') }
                         }}
                       >
                         Sign out
-                      </button>
+                      </Button>
                     )}
                   </div>
                 ))
@@ -197,7 +204,7 @@ function SettingsPage({
                       await api.revokeOtherSessions()
                       setSessions(prev => prev.filter(s => s.current))
                       setToast('Signed out of all other devices')
-                    } catch (err) { setToast(err.message) }
+                    } catch (err) { setToast(err.message, 'error') }
                   }}
                 >
                   Sign out of all other devices
@@ -221,9 +228,7 @@ function SettingsPage({
                   <strong>{t}</strong>
                   <p className="muted small">{d}</p>
                 </div>
-                <button type="button" role="switch" aria-checked={v} aria-label={t} className={`switch ${v ? 'on' : ''}`} onClick={() => set(!v)}>
-                  <span />
-                </button>
+                <Switch checked={v} onChange={set} label={t} />
               </div>
             ))}
 
@@ -232,10 +237,12 @@ function SettingsPage({
                 <strong>Theme</strong>
                 <p className="muted small">Saved on this browser</p>
               </div>
-              <div className="seg" role="group" aria-label="Theme">
-                <button type="button" className={theme === 'light' ? 'active' : ''} onClick={() => setTheme('light')}>Light</button>
-                <button type="button" className={theme === 'dark' ? 'active' : ''} onClick={() => setTheme('dark')}>Dark</button>
-              </div>
+              <RadioGroup
+                value={theme}
+                onChange={setTheme}
+                options={[{ value: 'light', label: 'Light' }, { value: 'dark', label: 'Dark' }]}
+                ariaLabel="Theme"
+              />
             </div>
 
             {setDefaultRange && (
@@ -244,20 +251,21 @@ function SettingsPage({
                   <strong>Default analytics range</strong>
                   <p className="muted small">Initial window on Home and Analytics</p>
                 </div>
-                <div className="seg" role="group" aria-label="Default analytics range">
-                  {['7D', '14D', '30D'].map(r => (
-                    <button key={r} type="button" className={defaultRange === r ? 'active' : ''} onClick={() => { setDefaultRange(r); setToast(`Default range set to ${r}`) }}>{r}</button>
-                  ))}
-                </div>
+                <RadioGroup
+                  value={defaultRange}
+                  onChange={r => { setDefaultRange(r); setToast(`Default range set to ${r}`) }}
+                  options={[{ value: '7D', label: '7D' }, { value: '14D', label: '14D' }, { value: '30D', label: '30D' }]}
+                  ariaLabel="Default analytics range"
+                />
               </div>
             )}
 
             <div className="settings-block">
               <h3><Download size={16} strokeWidth={1.85} /> Export your data</h3>
               <p className="muted small">Download all {links.length} links with click counts as a CSV file.</p>
-              <button type="button" className="btn-ghost" onClick={() => { exportLinksCsv(links); setToast('shortly-links.csv downloaded') }}>
+              <Button variant="ghost" onClick={() => { exportLinksCsv(links); setToast('shortly-links.csv downloaded') }}>
                 <Download size={15} strokeWidth={1.85} /> Export links (CSV)
-              </button>
+              </Button>
             </div>
           </section>
         )}
@@ -268,79 +276,107 @@ function SettingsPage({
   )
 }
 
-function PasswordField({ label, value, onChange, autoComplete, hint }) {
-  const [show, setShow] = useState(false)
-  return (
-    <label className="form-label">{label}
-      <span className="field">
-        <Lock size={16} strokeWidth={1.85} />
-        <input type={show ? 'text' : 'password'} value={value} onChange={e => onChange(e.target.value)} autoComplete={autoComplete} />
-        <button type="button" className="eye" aria-label={show ? `Hide ${label}` : `Show ${label}`} onClick={() => setShow(!show)}>
-          {show ? <EyeOff size={17} strokeWidth={1.85} /> : <Eye size={17} strokeWidth={1.85} />}
-        </button>
-      </span>
-      {hint}
-    </label>
-  )
-}
-
 function ChangePassword({ setToast }) {
-  const [current, setCurrent] = useState('')
-  const [next, setNext] = useState('')
-  const [confirm, setConfirm] = useState('')
-  const [error, setError] = useState('')
+  const [showCurrent, setShowCurrent] = useState(false)
+  const [showNext, setShowNext] = useState(false)
+  const [showConfirm, setShowConfirm] = useState(false)
+  const [serverError, setServerError] = useState('')
   const [done, setDone] = useState(false)
-  const [busy, setBusy] = useState(false)
-  const strength = !next ? 0 : [next.length >= 8, /[A-Z]/.test(next), /\d/.test(next), /[^A-Za-z0-9]/.test(next)].filter(Boolean).length
+
+  const {
+    register,
+    watch,
+    handleSubmit,
+    reset,
+    formState: { errors, isSubmitting },
+  } = useForm({
+    resolver: zodResolver(changePasswordSchema),
+    defaultValues: { currentPassword: '', newPassword: '', confirmPassword: '' },
+  })
+
+  const nextVal = watch('newPassword') || ''
+  const strength = !nextVal ? 0 : [nextVal.length >= 8, /[A-Z]/.test(nextVal), /\d/.test(nextVal), /[^A-Za-z0-9]/.test(nextVal)].filter(Boolean).length
   const strengthLabel = ['', 'Weak', 'Okay', 'Good', 'Strong'][strength]
 
-  const submit = async e => {
-    e.preventDefault()
+  const onSubmit = async values => {
     setDone(false)
-    if (current.length < 6) return setError('Enter your current password.')
-    if (next.length < 8) return setError('New password must be at least 8 characters.')
-    if (next === current) return setError('New password must be different from your current password.')
-    if (next !== confirm) return setError('New password and confirmation do not match.')
-    setError('')
-    setBusy(true)
+    setServerError('')
     try {
-      await api.changePassword(current, next)
-      setCurrent('')
-      setNext('')
-      setConfirm('')
+      await api.changePassword(values.currentPassword, values.newPassword)
+      reset({ currentPassword: '', newPassword: '', confirmPassword: '' })
       setDone(true)
       setToast('Password changed. Other devices have been signed out.')
     } catch (err) {
-      setError(err.message)
+      setServerError(err.message)
+      setToast(err.message, 'error')
     }
-    setBusy(false)
   }
 
   return (
     <section className="card settings">
       <h2>Change password</h2>
       <p className="muted small settings-intro">Use at least 8 characters. Updating your password signs out other devices automatically.</p>
-      <form onSubmit={submit} noValidate>
-        <PasswordField label="Current password" value={current} onChange={setCurrent} autoComplete="current-password" />
-        <PasswordField
+      <form onSubmit={handleSubmit(onSubmit)} noValidate>
+        <FormField label="Current password" error={errors.currentPassword?.message}>
+          <Input
+            icon={Lock}
+            type={showCurrent ? 'text' : 'password'}
+            autoComplete="current-password"
+            error={errors.currentPassword?.message}
+            suffix={(
+              <button type="button" className="eye" aria-label={showCurrent ? 'Hide current password' : 'Show current password'} onClick={() => setShowCurrent(v => !v)}>
+                {showCurrent ? <EyeOff size={17} strokeWidth={1.85} /> : <Eye size={17} strokeWidth={1.85} />}
+              </button>
+            )}
+            {...register('currentPassword')}
+          />
+        </FormField>
+
+        <FormField
           label="New password"
-          value={next}
-          onChange={setNext}
-          autoComplete="new-password"
-          hint={next && (
+          error={errors.newPassword?.message}
+          hint={nextVal ? (
             <span className="strength">
               <span className="strength-track"><span style={{ width: `${strength * 25}%` }} data-level={strength} /></span>
               {strengthLabel}
             </span>
-          )}
-        />
-        <PasswordField label="Confirm new password" value={confirm} onChange={setConfirm} autoComplete="new-password" />
-        {error && <p className="error" role="alert">{error}</p>}
+          ) : null}
+        >
+          <Input
+            icon={Lock}
+            type={showNext ? 'text' : 'password'}
+            autoComplete="new-password"
+            error={errors.newPassword?.message}
+            suffix={(
+              <button type="button" className="eye" aria-label={showNext ? 'Hide new password' : 'Show new password'} onClick={() => setShowNext(v => !v)}>
+                {showNext ? <EyeOff size={17} strokeWidth={1.85} /> : <Eye size={17} strokeWidth={1.85} />}
+              </button>
+            )}
+            {...register('newPassword')}
+          />
+        </FormField>
+
+        <FormField label="Confirm new password" error={errors.confirmPassword?.message}>
+          <Input
+            icon={Lock}
+            type={showConfirm ? 'text' : 'password'}
+            autoComplete="new-password"
+            error={errors.confirmPassword?.message}
+            suffix={(
+              <button type="button" className="eye" aria-label={showConfirm ? 'Hide confirmation password' : 'Show confirmation password'} onClick={() => setShowConfirm(v => !v)}>
+                {showConfirm ? <EyeOff size={17} strokeWidth={1.85} /> : <Eye size={17} strokeWidth={1.85} />}
+              </button>
+            )}
+            {...register('confirmPassword')}
+          />
+        </FormField>
+
+        {serverError && <p className="error" role="alert">{serverError}</p>}
         {done && <p className="success" role="status"><Check size={15} strokeWidth={2.2} /> Password updated successfully.</p>}
-        <button className="btn-primary settings-save" type="submit" disabled={busy}>
-          {busy ? <Spinner size={15} label="Updating password" /> : <KeyRound size={15} strokeWidth={1.85} />}
-          {busy ? 'Updating…' : 'Update password'}
-        </button>
+        <Button variant="primary" className="settings-save" type="submit" loading={isSubmitting}>
+          {!isSubmitting && <KeyRound size={15} strokeWidth={1.85} />}
+          {isSubmitting ? 'Updating…' : 'Update password'}
+        </Button>
       </form>
     </section>
   )
@@ -354,6 +390,7 @@ function DeleteAccount({ links, onDeleteAccount }) {
   const [deleteError, setDeleteError] = useState('')
   const ready = typed.trim() === 'DELETE' && understood && !busy
   const totalClicks = links.reduce((s, l) => s + l.clicks, 0)
+
   const close = () => {
     if (busy) return
     setOpen(false)
@@ -370,49 +407,31 @@ function DeleteAccount({ links, onDeleteAccount }) {
         Short links stop working immediately and cannot be recovered.
       </p>
       <p className="muted small">Export your links from Preferences first if you want a backup.</p>
-      <button type="button" className="btn-danger" onClick={() => setOpen(true)}>
+      <Button variant="danger" onClick={() => setOpen(true)}>
         <Trash2 size={15} strokeWidth={1.85} /> Delete my account
-      </button>
+      </Button>
 
-      {open && (
-        <div className="overlay css-fade-in" onClick={close}>
-          <div className="share-modal delete-modal css-fade-up" role="alertdialog" aria-modal="true" aria-labelledby="delete-title"
-            onClick={e => e.stopPropagation()}>
-            <div className="card-head">
-              <h2 id="delete-title"><TriangleAlert size={18} strokeWidth={1.9} className="danger-icon" /> Delete account?</h2>
-              <button type="button" className="icon-btn" aria-label="Cancel" onClick={close} autoFocus><X size={17} strokeWidth={1.85} /></button>
-            </div>
-            <p className="muted small">
-              {links.length} links and all click history will be permanently erased. Type <strong>DELETE</strong> to confirm.
-            </p>
-            <label className="form-label">Type DELETE to confirm
-              <span className="field"><input value={typed} onChange={e => setTyped(e.target.value)} placeholder="DELETE" autoComplete="off" /></span>
-            </label>
-            {deleteError && <p className="error" role="alert">{deleteError}</p>}
-            <label className="check delete-check">
-              <input type="checkbox" checked={understood} onChange={e => setUnderstood(e.target.checked)} />
-              I understand this cannot be undone
-            </label>
-            <div className="delete-actions">
-              <button type="button" className="btn-ghost" disabled={busy} onClick={close}>Cancel</button>
-              <button
-                type="button"
-                className="btn-danger"
-                disabled={!ready}
-                onClick={async () => {
-                  setBusy(true)
-                  setDeleteError('')
-                  try { await onDeleteAccount(); close() }
-                  catch (err) { setDeleteError(err.message); setBusy(false) }
-                }}
-              >
-                {busy ? <Spinner size={15} label="Deleting" /> : <Trash2 size={15} strokeWidth={1.85} />}
-                {busy ? 'Deleting…' : 'Permanently delete'}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <ConfirmDialog
+        open={open}
+        onClose={close}
+        onConfirm={async () => {
+          setBusy(true)
+          setDeleteError('')
+          try { await onDeleteAccount(); close() }
+          catch (err) { setDeleteError(err.message); setBusy(false) }
+        }}
+        title="Delete account?"
+        description={`${links.length} links and all click history will be permanently erased. Type DELETE to confirm.`}
+        confirmLabel={busy ? 'Deleting…' : 'Permanently delete'}
+        busy={busy}
+        disabled={!ready}
+        error={deleteError}
+      >
+        <FormField label="Type DELETE to confirm">
+          <Input value={typed} onChange={e => setTyped(e.target.value)} placeholder="DELETE" autoComplete="off" />
+        </FormField>
+        <Checkbox checked={understood} onChange={setUnderstood} label="I understand this cannot be undone" className="delete-check" />
+      </ConfirmDialog>
     </section>
   )
 }

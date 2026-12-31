@@ -1,8 +1,9 @@
 import { useState } from 'react'
+import { motion } from 'motion/react'
 import {
   ArrowRight,
   BarChart3,
-  CheckCircle2,
+  Check,
   ChevronDown,
   Code2,
   Download,
@@ -12,11 +13,13 @@ import {
   Menu,
   Moon,
   ShieldCheck,
-  SlidersHorizontal,
   Sun,
   X,
 } from 'lucide-react'
+import { LuGithub } from 'react-icons/lu'
 import { Logo } from '../../components/Logo.jsx'
+import { Badge } from '../../components/ui/Badge.jsx'
+import { Button } from '../../components/ui/Button.jsx'
 
 const REPO_URL = 'https://github.com/Sujalkathait/shortly'
 
@@ -58,13 +61,13 @@ const FEATURES = [
   },
   {
     icon: Download,
-    title: 'One-click CSV export',
-    copy: 'Download all link titles, short URLs, destinations, labels, and click counts anytime with formula-safe CSV output.',
+    title: 'CSV export & bulk import',
+    copy: 'Download all link titles, short URLs, destinations, labels, and click counts anytime, or import URLs cleanly from a CSV file.',
   },
   {
     icon: Code2,
     title: 'REST API & webhooks',
-    copy: 'Backed by a modular REST API (/api/*) and HMAC-signed link.created and click.recorded webhooks.',
+    copy: 'Backed by a modular REST API (/api/*) and HMAC-signed link.created and click.recorded webhook notifications.',
   },
 ]
 
@@ -77,7 +80,7 @@ const STEPS = [
   {
     num: '02',
     title: 'Share on your own domain',
-    copy: 'Copy your clean short link. Next.js server-side proxy routes resolve redirects without exposing the backend API origin.',
+    copy: 'Copy your clean short link. Server-side proxy routes resolve redirects without exposing the backend API origin.',
   },
   {
     num: '03',
@@ -112,7 +115,7 @@ const USE_CASES = [
 const FAQS = [
   {
     q: 'Are there paid tiers or Pro limits?',
-    a: 'No. Shortly has no hidden Pro plan or paywall. You can create a free account on the hosted app or run the full stack yourself using SQLite locally or Neon Postgres in production.',
+    a: 'No. Shortly has no hidden Pro plan or paywall. You can create a free account on the hosted app or run the full stack yourself with Neon Postgres and Upstash Redis.',
   },
   {
     q: 'What rules apply to custom aliases?',
@@ -165,12 +168,12 @@ function LandingPage({ theme, setTheme, onOpenAuth }) {
             >
               {theme === 'dark' ? <Sun size={18} strokeWidth={1.85} /> : <Moon size={18} strokeWidth={1.85} />}
             </button>
-            <button type="button" className="btn-ghost" onClick={() => openAuth('login')}>
+            <Button variant="ghost" onClick={() => openAuth('login')}>
               Log in
-            </button>
-            <button type="button" className="btn-primary" onClick={() => openAuth('signup')}>
+            </Button>
+            <Button variant="primary" onClick={() => openAuth('signup')}>
               Get started
-            </button>
+            </Button>
           </div>
 
           <div className="lp-nav-mobile-controls">
@@ -202,49 +205,55 @@ function LandingPage({ theme, setTheme, onOpenAuth }) {
             <a href="#use-cases" onClick={() => setMobileNavOpen(false)}>Use cases</a>
             <a href="#faq" onClick={() => setMobileNavOpen(false)}>FAQ</a>
             <div className="lp-mobile-drawer-btns">
-              <button type="button" className="btn-ghost" onClick={() => openAuth('login')}>Log in</button>
-              <button type="button" className="btn-primary" onClick={() => openAuth('signup')}>Get started</button>
+              <Button variant="ghost" onClick={() => openAuth('login')}>Log in</Button>
+              <Button variant="primary" onClick={() => openAuth('signup')}>Get started</Button>
             </div>
           </div>
         )}
       </header>
 
       <main id="main-content" tabIndex={-1}>
-        {/* Hero */}
         <section id="top" className="lp-hero">
           <div className="lp-container lp-hero-grid">
-            <div className="lp-hero-copy">
-              <span className="lp-badge">
-                <SlidersHorizontal size={13} strokeWidth={2} />
-                Open-source URL shortener &amp; analytics
-              </span>
+            <motion.div
+              className="lp-hero-copy"
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.28 }}
+            >
+              <p className="lp-eyebrow">URL Shortener &amp; Click Analytics</p>
               <h1 className="lp-hero-title">Short links with clear analytics, zero clutter.</h1>
               <p className="lp-hero-sub">
                 Create clean custom aliases like <span className="mono lp-inline-code">/my-link</span>, track real clicks by browser, device, and referrer, and stay in control of privacy and active sessions.
               </p>
               <div className="lp-hero-ctas">
-                <button type="button" className="btn-primary" onClick={() => openAuth('signup')}>
+                <Button variant="primary" onClick={() => openAuth('signup')}>
                   Create free account <ArrowRight size={16} strokeWidth={2} />
-                </button>
+                </Button>
                 <a href="#how-it-works" className="btn-ghost">
                   See how it works
                 </a>
               </div>
               <ul className="lp-hero-checks">
-                <li><CheckCircle2 size={16} strokeWidth={2} /> Starts clean with real data (no seeded fake stats)</li>
-                <li><CheckCircle2 size={16} strokeWidth={2} /> Optional click tracking &amp; destination preview page</li>
-                <li><CheckCircle2 size={16} strokeWidth={2} /> Instant CSV export &amp; device session controls</li>
+                <li><Check size={16} strokeWidth={2.2} /> Starts clean with real data (no seeded fake stats)</li>
+                <li><Check size={16} strokeWidth={2.2} /> Optional click tracking &amp; destination preview page</li>
+                <li><Check size={16} strokeWidth={2.2} /> Instant CSV export &amp; device session controls</li>
               </ul>
-            </div>
+            </motion.div>
 
-            {/* Real product/dashboard preview (honestly labeled) */}
-            <aside className="lp-preview-shell" aria-label="Sample dashboard preview">
+            <motion.aside
+              className="lp-preview-shell"
+              aria-label="Sample dashboard preview"
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.32, delay: 0.05 }}
+            >
               <div className="lp-preview-bar">
                 <div className="lp-preview-title">
-                  <Logo size={22} />
+                  <Logo size={17} />
                   <span>Home</span>
                 </div>
-                <span className="amber-badge">Sample preview</span>
+                <Badge variant="amber">Sample preview</Badge>
               </div>
 
               <div className="lp-preview-body">
@@ -275,7 +284,7 @@ function LandingPage({ theme, setTheme, onOpenAuth }) {
                     <polyline
                       fill="none"
                       stroke="var(--accent)"
-                      strokeWidth="2.4"
+                      strokeWidth="2.2"
                       strokeLinecap="round"
                       strokeLinejoin="round"
                       points="12,56 62,44 112,48 162,30 212,35 262,18 308,14"
@@ -306,11 +315,10 @@ function LandingPage({ theme, setTheme, onOpenAuth }) {
                   <Eye size={14} strokeWidth={1.9} /> Honest preview only — your account begins at 0 links and counts only real visits.
                 </p>
               </div>
-            </aside>
+            </motion.aside>
           </div>
         </section>
 
-        {/* Problem */}
         <section id="problem" className="lp-section lp-section-alt">
           <div className="lp-container">
             <div className="lp-section-head">
@@ -323,7 +331,7 @@ function LandingPage({ theme, setTheme, onOpenAuth }) {
             <div className="lp-problem-grid">
               {PROBLEM_ITEMS.map((item, idx) => (
                 <article key={item.title} className="lp-problem-card">
-                  <span className="lp-problem-num">0{idx + 1}</span>
+                  <Badge variant="amber">0{idx + 1}</Badge>
                   <h3>{item.title}</h3>
                   <p className="muted">{item.copy}</p>
                 </article>
@@ -332,7 +340,6 @@ function LandingPage({ theme, setTheme, onOpenAuth }) {
           </div>
         </section>
 
-        {/* Features */}
         <section id="features" className="lp-section">
           <div className="lp-container">
             <div className="lp-section-head">
@@ -345,10 +352,10 @@ function LandingPage({ theme, setTheme, onOpenAuth }) {
             <div className="lp-features-grid">
               {FEATURES.map(f => (
                 <article key={f.title} className="card lp-feature-card">
-                  <span className="lp-icon-box" aria-hidden="true">
-                    <f.icon size={19} strokeWidth={1.9} />
-                  </span>
-                  <h3>{f.title}</h3>
+                  <div className="lp-feature-head">
+                    <f.icon size={18} strokeWidth={1.9} className="lp-feature-icon" aria-hidden="true" />
+                    <h3>{f.title}</h3>
+                  </div>
                   <p className="muted">{f.copy}</p>
                 </article>
               ))}
@@ -356,7 +363,6 @@ function LandingPage({ theme, setTheme, onOpenAuth }) {
           </div>
         </section>
 
-        {/* How it works */}
         <section id="how-it-works" className="lp-section lp-section-alt">
           <div className="lp-container">
             <div className="lp-section-head">
@@ -375,7 +381,6 @@ function LandingPage({ theme, setTheme, onOpenAuth }) {
           </div>
         </section>
 
-        {/* Use cases */}
         <section id="use-cases" className="lp-section">
           <div className="lp-container">
             <div className="lp-section-head">
@@ -385,7 +390,7 @@ function LandingPage({ theme, setTheme, onOpenAuth }) {
             <div className="lp-usecases-grid">
               {USE_CASES.map(uc => (
                 <article key={uc.title} className="lp-usecase-card">
-                  <span className="amber-badge">{uc.tag}</span>
+                  <Badge variant="amber">{uc.tag}</Badge>
                   <h3>{uc.title}</h3>
                   <p className="muted">{uc.copy}</p>
                 </article>
@@ -394,7 +399,6 @@ function LandingPage({ theme, setTheme, onOpenAuth }) {
           </div>
         </section>
 
-        {/* FAQ */}
         <section id="faq" className="lp-section lp-section-alt">
           <div className="lp-container lp-faq-wrap">
             <div className="lp-section-head">
@@ -416,7 +420,6 @@ function LandingPage({ theme, setTheme, onOpenAuth }) {
           </div>
         </section>
 
-        {/* Final CTA */}
         <section className="lp-section">
           <div className="lp-container">
             <div className="lp-final-cta">
@@ -425,12 +428,12 @@ function LandingPage({ theme, setTheme, onOpenAuth }) {
                 <p>Open a free account in seconds and start tracking real clicks with full control.</p>
               </div>
               <div className="lp-final-cta-btns">
-                <button type="button" className="btn-primary" onClick={() => openAuth('signup')}>
+                <Button variant="primary" onClick={() => openAuth('signup')}>
                   Get started <ArrowRight size={16} strokeWidth={2} />
-                </button>
-                <button type="button" className="btn-outline lp-dark-btn" onClick={() => openAuth('login')}>
+                </Button>
+                <Button variant="outline" className="lp-dark-btn" onClick={() => openAuth('login')}>
                   Log in
-                </button>
+                </Button>
               </div>
             </div>
           </div>
@@ -442,7 +445,7 @@ function LandingPage({ theme, setTheme, onOpenAuth }) {
           <div className="lp-footer-brand">
             <Logo />
             <p className="muted small">
-              Decoupled Next.js &amp; Node.js URL shortener with honest click analytics and privacy controls.
+              Decoupled React &amp; Node.js URL shortener with honest click analytics and privacy controls.
             </p>
           </div>
           <div className="lp-footer-col">
@@ -460,7 +463,9 @@ function LandingPage({ theme, setTheme, onOpenAuth }) {
           </div>
           <div className="lp-footer-col">
             <strong>Project</strong>
-            <a href={REPO_URL} target="_blank" rel="noreferrer">GitHub Repository</a>
+            <a href={REPO_URL} target="_blank" rel="noreferrer">
+              <LuGithub size={15} style={{ marginRight: '6px' }} /> GitHub Repository
+            </a>
             <span className="muted small">Made by Sujal Kathait</span>
           </div>
         </div>

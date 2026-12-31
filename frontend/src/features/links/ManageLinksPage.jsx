@@ -1,37 +1,56 @@
 import { useEffect, useMemo, useState } from 'react'
 import {
-  ChevronDown,
   ChevronLeft,
   ChevronRight,
   Copy,
+  Download,
   ExternalLink,
   Link2,
   MoreHorizontal,
   Plus,
   Search,
   Trash2,
-  TriangleAlert,
   X,
 } from 'lucide-react'
-import { Spinner } from '../../components/Loaders.jsx'
+import { Badge } from '../../components/ui/Badge.jsx'
+import { Button } from '../../components/ui/Button.jsx'
+import { Checkbox, DateInput, SearchableSelect, Select } from '../../components/ui/Controls.jsx'
+import { ConfirmDialog } from '../../components/ui/Dialog.jsx'
+import { exportLinksCsv } from '../../lib/format.js'
 import { api } from '../../services/api.js'
 
 const PAGE_SIZE = 10
 
+const SORT_OPTIONS = [
+  { value: 'newest', label: 'Newest' },
+  { value: 'clicks', label: 'Most clicks' },
+  { value: 'fewest', label: 'Fewest clicks' },
+  { value: 'title', label: 'Title A–Z' },
+]
+
+function parseLinkDate(iso) {
+  if (!iso) return ''
+  const parsed = new Date(String(iso).replace(' ', 'T') + (String(iso).includes('Z') ? '' : 'Z'))
+  if (Number.isNaN(parsed.getTime())) return ''
+  return parsed.toISOString().slice(0, 10)
+}
+
 function ManageLinksPage({ user, links, setLinks, query, setQuery, copy, shortUrl, setToast, go }) {
   const [sort, setSort] = useState('newest')
   const [labelFilter, setLabelFilter] = useState('all')
+  const [fromDate, setFromDate] = useState('')
   const [pageIndex, setPageIndex] = useState(1)
-  const [menuState, setMenuState] = useState(null) // { id, top, right }
-  const [confirmDelete, setConfirmDelete] = useState(null)
-  const [busyId, setBusyId] = useState(null)
+  const [selectedIds, setSelectedIds] = useState([])
+  const [menuState, setMenuState] = useState(null)
+  const [confirmDelete, setConfirmDelete] = useState(null) // single link or { bulk: [...] }
+  const [busyDelete, setBusyDelete] = useState(false)
   const [deleteError, setDeleteError] = useState('')
 
   const trackingPaused = user?.preferences?.tracking === false
 
-  const labels = useMemo(() => {
+  const labelOptions = useMemo(() => {
     const set = new Set(links.map(l => l.label).filter(Boolean))
-    return [...set].sort((a, b) => a.localeCompare(b))
+    return [{ value: 'all', label: 'All labels' }, ...[...set].sort((a, b) => a.localeCompare(b)).map(l => ({ value: l, label: l }))]
   }, [links])
 
   useEffect(() => {
@@ -52,6 +71,10 @@ function ManageLinksPage({ user, links, setLinks, query, setQuery, copy, shortUr
   const rows = useMemo(() => {
     const filtered = links.filter(l => {
       if (labelFilter !== 'all' && l.label !== labelFilter) return false
+      if (fromDate) {
+        const day = parseLinkDate(l.createdAt)
+        if (!day || day < fromDate) return false
+      }
       if (!effectiveQ) return true
       return [l.title, l.code, l.url, l.label].join(' ').toLowerCase().includes(effectiveQ)
     })
@@ -59,7 +82,7 @@ function ManageLinksPage({ user, links, setLinks, query, setQuery, copy, shortUr
     if (sort === 'fewest') return [...filtered].sort((a, b) => a.clicks - b.clicks)
     if (sort === 'title') return [...filtered].sort((a, b) => a.title.localeCompare(b.title))
     return filtered
-  }, [links, effectiveQ, labelFilter, sort])
+  }, [links, effectiveQ, labelFilter, fromDate, sort])
 
   const totalPages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE))
   const safePage = Math.min(pageIndex, totalPages)
@@ -70,7 +93,20 @@ function ManageLinksPage({ user, links, setLinks, query, setQuery, copy, shortUr
 
   useEffect(() => {
     setPageIndex(1)
-  }, [effectiveQ, labelFilter, sort])
+  }, [effectiveQ, labelFilter, fromDate, sort])
+
+  const allOnPageSelected = pagedRows.length > 0 && pagedRows.every(l => selectedIds.includes(l.id))
+  const toggleAllOnPage = checked => {
+    if (checked) {
+      setSelectedIds(prev => [...new Set([...prev, ...pagedRows.map(l => l.id)])])
+    } else {
+      const pageIds = new Set(pagedRows.map(l => l.id))
+      setSelectedIds(prev => prev.filter(id => !pageIds.has(id)))
+    }
+  }
+  const toggleRow = (id, checked) => {
+    setSelectedIds(prev => (checked ? [...new Set([...prev, id])] : prev.filter(x => x !== id)))
+  }
 
   const openMenu = (id, event) => {
     if (menuState?.id === id) {
@@ -90,24 +126,36 @@ function ManageLinksPage({ user, links, setLinks, query, setQuery, copy, shortUr
   const activeLink = menuState ? pagedRows.find(l => l.id === menuState.id) : null
 
   const getStatusBadge = link => {
-    if (trackingPaused) return { cls: 'amber-badge', text: 'Tracking off' }
-    if (link.clicks > 0) return { cls: 'success-badge', text: 'Active' }
-    return { cls: 'amber-badge', text: 'No clicks' }
+    if (trackingPaused) return { variant: 'amber', text: 'Tracking off' }
+    if (link.clicks > 0) return { variant: 'success', text: 'Active' }
+    return { variant: 'amber', text: 'No clicks' }
   }
 
   const performDelete = async () => {
     if (!confirmDelete) return
-    setBusyId(confirmDelete.id)
+    setBusyDelete(true)
     setDeleteError('')
     try {
-      await api.deleteLink(confirmDelete.id)
-      setLinks(prev => prev.filter(x => x.id !== confirmDelete.id))
-      setToast(`${confirmDelete.title} link deleted`)
+      if (confirmDelete.bulk) {
+        const ids = confirmDelete.bulk
+        for (const id of ids) {
+          await api.deleteLink(id)
+        }
+        const removedSet = new Set(ids)
+        setLinks(prev => prev.filter(x => !removedSet.has(x.id)))
+        setSelectedIds([])
+        setToast(`${ids.length} links deleted`)
+      } else {
+        await api.deleteLink(confirmDelete.id)
+        setLinks(prev => prev.filter(x => x.id !== confirmDelete.id))
+        setSelectedIds(prev => prev.filter(id => id !== confirmDelete.id))
+        setToast(`${confirmDelete.title} link deleted`)
+      }
       setConfirmDelete(null)
     } catch (err) {
       setDeleteError(err.message || 'Could not delete link.')
     } finally {
-      setBusyId(null)
+      setBusyDelete(false)
     }
   }
 
@@ -118,9 +166,9 @@ function ManageLinksPage({ user, links, setLinks, query, setQuery, copy, shortUr
           <h1 className="page-title">Manage Links</h1>
           <p className="muted small" style={{ marginTop: '4px' }}>{links.length} total links</p>
         </div>
-        <button type="button" className="btn-primary" onClick={() => go('create')}>
+        <Button variant="primary" onClick={() => go('create')}>
           <Plus size={16} strokeWidth={2} /> New link
-        </button>
+        </Button>
       </div>
 
       <div className="manage-tools">
@@ -135,44 +183,71 @@ function ManageLinksPage({ user, links, setLinks, query, setQuery, copy, shortUr
           )}
         </label>
 
-        {labels.length > 1 && (
-          <label className="select-wrap">
-            <span className="muted small">Label:</span>
-            <select value={labelFilter} onChange={e => setLabelFilter(e.target.value)} aria-label="Filter by label">
-              <option value="all">All labels</option>
-              {labels.map(lbl => <option key={lbl} value={lbl}>{lbl}</option>)}
-            </select>
-            <ChevronDown size={15} strokeWidth={1.85} />
-          </label>
+        {labelOptions.length > 2 && (
+          <SearchableSelect
+            label="Label:"
+            value={labelFilter}
+            onChange={setLabelFilter}
+            options={labelOptions}
+            placeholder="Find label…"
+            ariaLabel="Filter by label"
+          />
         )}
 
-        <label className="select-wrap">
-          <span className="muted small">Sort:</span>
-          <select value={sort} onChange={e => setSort(e.target.value)} aria-label="Sort links">
-            <option value="newest">Newest</option>
-            <option value="clicks">Most clicks</option>
-            <option value="fewest">Fewest clicks</option>
-            <option value="title">Title A–Z</option>
-          </select>
-          <ChevronDown size={15} strokeWidth={1.85} />
-        </label>
+        <DateInput
+          label="From:"
+          value={fromDate}
+          max={new Date().toISOString().slice(0, 10)}
+          onChange={setFromDate}
+          ariaLabel="Filter created from date"
+        />
+
+        <Select label="Sort:" value={sort} onChange={setSort} options={SORT_OPTIONS} ariaLabel="Sort links" />
       </div>
+
+      {selectedIds.length > 0 && (
+        <div className="bulk-bar" role="region" aria-label="Selected links actions">
+          <span className="small"><strong>{selectedIds.length}</strong> selected</span>
+          <div className="bulk-bar-actions">
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                exportLinksCsv(links.filter(l => selectedIds.includes(l.id)))
+                setToast('Exported selected links')
+              }}
+            >
+              <Download size={14} strokeWidth={1.85} /> Export selected
+            </Button>
+            <Button
+              variant="danger"
+              size="sm"
+              onClick={() => {
+                setDeleteError('')
+                setConfirmDelete({ bulk: selectedIds })
+              }}
+            >
+              <Trash2 size={14} strokeWidth={1.85} /> Delete selected
+            </Button>
+          </div>
+        </div>
+      )}
 
       {rows.length === 0 ? (
         <div className="empty">
           <Link2 size={32} strokeWidth={1.85} />
           <p><strong>No links found</strong></p>
           <p className="muted small">
-            {links.length ? 'No links match your search or label filter.' : 'Create your first short link to start sharing.'}
+            {links.length ? 'No links match your search or date filter.' : 'Create your first short link to start sharing.'}
           </p>
           {links.length ? (
-            <button type="button" className="btn-ghost" onClick={() => { setQuery(''); setLabelFilter('all') }}>
+            <Button variant="ghost" onClick={() => { setQuery(''); setLabelFilter('all'); setFromDate('') }}>
               Reset filters
-            </button>
+            </Button>
           ) : (
-            <button type="button" className="btn-primary" onClick={() => go('create')}>
+            <Button variant="primary" onClick={() => go('create')}>
               <Plus size={16} strokeWidth={2} /> Create Short URL
-            </button>
+            </Button>
           )}
         </div>
       ) : (
@@ -181,6 +256,9 @@ function ManageLinksPage({ user, links, setLinks, query, setQuery, copy, shortUr
             <table>
               <thead>
                 <tr>
+                  <th style={{ width: '40px' }}>
+                    <Checkbox checked={allOnPageSelected} onChange={toggleAllOnPage} aria-label="Select all links on this page" />
+                  </th>
                   <th>Title</th>
                   <th>Short Code</th>
                   <th>Status</th>
@@ -194,12 +272,19 @@ function ManageLinksPage({ user, links, setLinks, query, setQuery, copy, shortUr
                   const status = getStatusBadge(l)
                   return (
                     <tr key={l.id}>
+                      <td className="check-cell">
+                        <Checkbox
+                          checked={selectedIds.includes(l.id)}
+                          onChange={c => toggleRow(l.id, c)}
+                          aria-label={`Select ${l.title}`}
+                        />
+                      </td>
                       <td data-label="Title">
                         <span className="title-cell">
                           <span className="favicon">{l.favicon}</span>
                           <span>
                             <strong>{l.title}</strong>
-                            {l.label && l.label !== 'General' && <span className="label-chip">{l.label}</span>}
+                            {l.label && l.label !== 'General' && <Badge variant="amber" className="label-chip-inline">{l.label}</Badge>}
                             <small className="muted mono">{l.url}</small>
                           </span>
                         </span>
@@ -210,7 +295,7 @@ function ManageLinksPage({ user, links, setLinks, query, setQuery, copy, shortUr
                         </button>
                       </td>
                       <td data-label="Status">
-                        <span className={status.cls}>{status.text}</span>
+                        <Badge variant={status.variant}>{status.text}</Badge>
                       </td>
                       <td data-label="Clicks">
                         <span className="clicks-pill">{l.clicks}</span>
@@ -241,13 +326,13 @@ function ManageLinksPage({ user, links, setLinks, query, setQuery, copy, shortUr
                 Showing {(safePage - 1) * PAGE_SIZE + 1}–{Math.min(safePage * PAGE_SIZE, rows.length)} of {rows.length} links
               </span>
               <div className="pagination-btns">
-                <button type="button" className="btn-ghost small-btn" disabled={safePage <= 1} onClick={() => setPageIndex(p => Math.max(1, p - 1))}>
+                <Button variant="ghost" size="sm" disabled={safePage <= 1} onClick={() => setPageIndex(p => Math.max(1, p - 1))}>
                   <ChevronLeft size={15} strokeWidth={1.85} /> Previous
-                </button>
+                </Button>
                 <span className="small muted">Page {safePage} of {totalPages}</span>
-                <button type="button" className="btn-ghost small-btn" disabled={safePage >= totalPages} onClick={() => setPageIndex(p => Math.min(totalPages, p + 1))}>
+                <Button variant="ghost" size="sm" disabled={safePage >= totalPages} onClick={() => setPageIndex(p => Math.min(totalPages, p + 1))}>
                   Next <ChevronRight size={15} strokeWidth={1.85} />
-                </button>
+                </Button>
               </div>
             </div>
           )}
@@ -284,33 +369,22 @@ function ManageLinksPage({ user, links, setLinks, query, setQuery, copy, shortUr
         </>
       )}
 
-      {confirmDelete && (
-        <div className="overlay css-fade-in" onClick={() => !busyId && setConfirmDelete(null)}>
-          <div className="share-modal delete-modal css-fade-up" role="alertdialog" aria-modal="true" aria-labelledby="delete-link-title"
-            onClick={e => e.stopPropagation()}>
-            <div className="card-head">
-              <h2 id="delete-link-title">
-                <TriangleAlert size={18} strokeWidth={1.9} className="danger-icon" /> Delete short link?
-              </h2>
-              <button type="button" className="icon-btn" aria-label="Cancel" disabled={Boolean(busyId)} onClick={() => setConfirmDelete(null)} autoFocus>
-                <X size={17} strokeWidth={1.85} />
-              </button>
-            </div>
-            <p className="muted small">
-              <strong>{confirmDelete.title}</strong> (<span className="mono">/{confirmDelete.code}</span>) and its{' '}
-              {confirmDelete.clicks} recorded clicks will be deleted permanently. The short URL will stop redirecting immediately.
-            </p>
-            {deleteError && <p className="error" role="alert">{deleteError}</p>}
-            <div className="delete-actions">
-              <button type="button" className="btn-ghost" disabled={Boolean(busyId)} onClick={() => setConfirmDelete(null)}>Cancel</button>
-              <button type="button" className="btn-danger" disabled={Boolean(busyId)} onClick={performDelete}>
-                {busyId ? <Spinner size={15} label="Deleting link" /> : <Trash2 size={15} strokeWidth={1.85} />}
-                {busyId ? 'Deleting…' : 'Delete link'}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <ConfirmDialog
+        open={Boolean(confirmDelete)}
+        onClose={() => !busyDelete && setConfirmDelete(null)}
+        onConfirm={performDelete}
+        title={confirmDelete?.bulk ? `Delete ${confirmDelete.bulk.length} links?` : 'Delete short link?'}
+        description={
+          confirmDelete?.bulk
+            ? `${confirmDelete.bulk.length} selected short links and all of their recorded clicks will be permanently deleted.`
+            : confirmDelete
+              ? `${confirmDelete.title} (/${confirmDelete.code}) and its ${confirmDelete.clicks} clicks will be permanently deleted. Redirects stop immediately.`
+              : ''
+        }
+        confirmLabel={busyDelete ? 'Deleting…' : confirmDelete?.bulk ? 'Delete selected' : 'Delete link'}
+        busy={busyDelete}
+        error={deleteError}
+      />
     </section>
   )
 }

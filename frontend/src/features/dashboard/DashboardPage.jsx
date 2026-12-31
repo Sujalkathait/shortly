@@ -3,7 +3,6 @@ import {
   AlertCircle,
   BarChart3,
   CalendarDays,
-  ChevronDown,
   Copy,
   Link2,
   MousePointerClick,
@@ -14,6 +13,9 @@ import {
 } from 'lucide-react'
 import { TrendChart } from '../../components/TrendChart.jsx'
 import { ChartSkeleton, DotsLoader } from '../../components/Loaders.jsx'
+import { Badge } from '../../components/ui/Badge.jsx'
+import { Button } from '../../components/ui/Button.jsx'
+import { RadioGroup, Select } from '../../components/ui/Controls.jsx'
 import { useAnalytics } from '../../hooks/useAnalytics.js'
 import { useGsapDashboardMotion } from '../../lib/gsap.js'
 import { timeAgo } from '../../lib/format.js'
@@ -24,6 +26,18 @@ function getGreeting(name) {
   const first = String(name || '').trim().split(/\s+/)[0]
   return first ? `${salutation}, ${first}` : salutation
 }
+
+const RANGE_OPTIONS = [
+  { value: '7D', label: 'Last 7 days' },
+  { value: '14D', label: 'Last 14 days' },
+  { value: '30D', label: 'Last 30 days' },
+]
+
+const SHORT_RANGE_OPTIONS = [
+  { value: '7D', label: '7D' },
+  { value: '14D', label: '14D' },
+  { value: '30D', label: '30D' },
+]
 
 function DashboardPage({ user, defaultRange = '7D', links, go, setSettingsSection, copy, shortUrl }) {
   const rootRef = useRef(null)
@@ -89,19 +103,10 @@ function DashboardPage({ user, defaultRange = '7D', links, go, setSettingsSectio
           <p className="muted">Track your links, real click activity, and items needing attention.</p>
         </div>
         <div className="page-head-actions">
-          <label className="select-wrap">
-            <CalendarDays size={16} strokeWidth={1.85} />
-            <span className="sr-only">Date range</span>
-            <select value={range} onChange={e => setRange(e.target.value)} aria-label="Date range">
-              <option value="7D">Last 7 days</option>
-              <option value="14D">Last 14 days</option>
-              <option value="30D">Last 30 days</option>
-            </select>
-            <ChevronDown size={15} strokeWidth={1.85} />
-          </label>
-          <button type="button" className="btn-primary" onClick={() => go('create')}>
+          <Select icon={CalendarDays} value={range} onChange={setRange} options={RANGE_OPTIONS} ariaLabel="Date range" />
+          <Button variant="primary" onClick={() => go('create')}>
             <Plus size={16} strokeWidth={2} /> New link
-          </button>
+          </Button>
         </div>
       </div>
 
@@ -119,20 +124,16 @@ function DashboardPage({ user, defaultRange = '7D', links, go, setSettingsSectio
         <section className="card chart-card">
           <div className="card-head">
             <h2><TrendingUp size={17} strokeWidth={1.85} /> Click Trend</h2>
-            <div className="seg" role="group" aria-label="Chart range">
-              {['7D', '14D', '30D'].map(r => (
-                <button key={r} type="button" className={range === r ? 'active' : ''} aria-pressed={range === r} onClick={() => setRange(r)}>{r}</button>
-              ))}
-            </div>
+            <RadioGroup value={range} onChange={setRange} options={SHORT_RANGE_OPTIONS} ariaLabel="Chart range" />
           </div>
           {loading ? (
             <ChartSkeleton />
           ) : analyticsError ? (
             <div className="inline-error">
               <p className="error" role="alert">Could not load click trend. {analyticsError}</p>
-              <button type="button" className="btn-ghost small-btn" onClick={retry}>
+              <Button variant="ghost" size="sm" onClick={retry}>
                 <RefreshCw size={14} strokeWidth={1.85} /> Retry
-              </button>
+              </Button>
             </div>
           ) : (
             <TrendChart range={range} data={analytics?.trend.map(d => d.clicks)} dates={analytics?.trend.map(d => d.date)} />
@@ -171,14 +172,14 @@ function DashboardPage({ user, defaultRange = '7D', links, go, setSettingsSectio
           {loading ? (
             <p className="muted" role="status">Loading <DotsLoader label="" /></p>
           ) : analyticsError ? (
-            <button type="button" className="btn-ghost small-btn" onClick={retry}>
+            <Button variant="ghost" size="sm" onClick={retry}>
               <RefreshCw size={14} strokeWidth={1.85} /> Retry
-            </button>
+            </Button>
           ) : recent.length ? (
             <ul className="recent rich">
               {recent.map((c, idx) => (
                 <li key={`${c.code || c.browser}-${c.created_at}-${idx}`}>
-                  <span className="activity-dot" aria-hidden="true" />
+                  <MousePointerClick size={15} strokeWidth={1.85} className="activity-icon" aria-hidden="true" />
                   <span className="recent-main">
                     <strong>{c.title || `/${c.code || ''}`}</strong>
                     <small className="muted">{c.browser} · {c.os} · {c.referrer || 'Direct'}</small>
@@ -195,7 +196,7 @@ function DashboardPage({ user, defaultRange = '7D', links, go, setSettingsSectio
         <section className="card">
           <div className="card-head">
             <h2><AlertCircle size={17} strokeWidth={1.85} /> Needs Attention</h2>
-            {attentionItems.length > 0 && <span className="amber-badge">{attentionItems.length}</span>}
+            {attentionItems.length > 0 && <Badge variant="amber">{attentionItems.length}</Badge>}
           </div>
           {attentionItems.length ? (
             <ul className="attention-list">
@@ -204,14 +205,14 @@ function DashboardPage({ user, defaultRange = '7D', links, go, setSettingsSectio
                   <div className="attention-copy">
                     <div className="attention-title-row">
                       <strong>{item.title}</strong>
-                      <span className="amber-badge">{item.badge}</span>
+                      <Badge variant="amber">{item.badge}</Badge>
                     </div>
                     <p className="muted small">{item.text}</p>
                   </div>
-                  <button type="button" className="btn-ghost small-btn" onClick={item.action}>
+                  <Button variant="ghost" size="sm" onClick={item.action}>
                     {item.id === 'unclicked' && <Copy size={14} strokeWidth={1.85} />}
                     {item.actionLabel}
-                  </button>
+                  </Button>
                 </li>
               ))}
             </ul>
