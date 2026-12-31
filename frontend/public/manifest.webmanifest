@@ -1,0 +1,21 @@
+{
+  "name": "Shortly — URL Shortener & Click Analytics",
+  "short_name": "Shortly",
+  "description": "Create clean short links, custom aliases, and track real clicks by browser, device, referrer, and time.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#FAF9F6",
+  "theme_color": "#4F46E5",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    },
+    {
+      "src": "/apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    }
+  ]
+}
