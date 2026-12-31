@@ -12,7 +12,6 @@ export function createRouter({
   authRoutes,
   protectedRoutes,
   redirectRoutes,
-  graphqlHandler,
   globalRateLimited = createRateLimiter(180, 60_000),
 }) {
   return async function handler(req, res) {
@@ -45,11 +44,8 @@ export function createRouter({
           service: 'shortly-api',
           message: 'Shortly API is running.',
           health: '/api/health',
-          graphql: '/graphql',
         })
       }
-
-      if (path === '/graphql') return await graphqlHandler(req, res)
 
       if (path === '/api/health' && req.method === 'GET') {
         return json(res, 200, {
@@ -57,7 +53,6 @@ export function createRouter({
           service: 'shortly-api',
           database: db.kind,
           cache: cache.kind,
-          graphql: '/graphql',
         })
       }
 
