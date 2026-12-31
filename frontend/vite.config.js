@@ -61,6 +61,17 @@ export default defineConfig(({ mode }) => {
     build: {
       outDir: 'dist',
       sourcemap: false,
+      rollupOptions: {
+        output: {
+          manualChunks(id) {
+            if (!id.includes('node_modules')) return
+            if (id.includes('/react-dom/') || id.includes('/react/')) return 'vendor-react'
+            if (id.includes('/motion/')) return 'vendor-motion'
+            if (id.includes('/zod/') || id.includes('/react-hook-form/') || id.includes('/@hookform/')) return 'vendor-forms'
+            if (id.includes('/react-toastify/')) return 'vendor-toast'
+          },
+        },
+      },
     },
   }
 })
